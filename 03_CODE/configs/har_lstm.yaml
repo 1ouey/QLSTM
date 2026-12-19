@@ -1,0 +1,8 @@
+experiment: har_lstm_small
+seed: 42
+evaluate_test: false
+
+data: {name: har, root: "../UCI HAR Dataset", n_steps: 16, n_features: 4, val_size: 0.2, split_seed: 42}
+model: {type: lstm, hidden_size: 8}
+train: {epochs: 30, batch_size: 64, lr: 0.001, weight_decay: 0.0001, sampler: participant_balanced, max_train_samples: null}
+output_dir: results/runs

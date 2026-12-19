@@ -1,0 +1,31 @@
+# Smoke / default config: QLSTM, 4 qubits, UCI HAR (16 steps x 4 PCA features).
+experiment: har_qlstm_4q
+seed: 42
+evaluate_test: false        # keep false while developing; true only for final runs
+
+data:
+  name: har
+  root: "../UCI HAR Dataset"   # relative to 03_CODE
+  n_steps: 16
+  n_features: 4
+  val_size: 0.2
+  split_seed: 42
+
+model:
+  type: qlstm                  # qlstm | lstm
+  hidden_size: 4
+  n_qubits: 4
+  n_layers: 1
+  encoding: concat_linear      # concat_linear | paper
+  device: default.qubit
+  diff_method: backprop
+
+train:
+  epochs: 10
+  batch_size: 64
+  lr: 0.001
+  weight_decay: 0.0001
+  sampler: participant_balanced
+  max_train_samples: null      # set e.g. 512 for quick smoke runs
+
+output_dir: results/runs

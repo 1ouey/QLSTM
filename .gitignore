@@ -1,0 +1,27 @@
+# Data (large; PDF says datasets go in 05_DATASETS/dataset_links.md only)
+UCI HAR Dataset/
+*.zip
+*.rar
+*.7z
+
+# Course handout
+master Projects-3.pdf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Model checkpoints and run outputs (keep metrics/configs if you want: remove these lines)
+*.pt
+*.pth
+03_CODE/results/runs/
+
+# Large media
+04_DEFENSE/*.mp4
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
