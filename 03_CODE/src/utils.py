@@ -26,3 +26,15 @@ def resolve(path) -> Path:
     """Resolve a path relative to 03_CODE unless it is absolute."""
     p = Path(path)
     return p if p.is_absolute() else (CODE_ROOT / p).resolve()
+
+
+def setup_runtime(threads: int = 1, deterministic: bool = True) -> dict:
+    """Fix CPU thread count and determinism flags; return the settings for logging."""
+    torch.set_num_threads(threads)
+    try:
+        torch.set_num_interop_threads(1)
+    except RuntimeError:  # already set / parallel work already started
+        pass
+    torch.use_deterministic_algorithms(deterministic)
+    return {"threads": torch.get_num_threads(), "deterministic": deterministic,
+            "torch": torch.__version__}

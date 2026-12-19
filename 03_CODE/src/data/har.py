@@ -1,7 +1,8 @@
 """UCI HAR loading and preprocessing.
 
 Pipeline (all statistics fitted on TRAINING subjects only):
-    raw (N,128,9) -> mean-pool to (N,T,9) -> per-channel z-score -> PCA to (N,T,K) -> z-score
+    raw (N,128,9) -> per-channel z-score -> non-overlapping mean-pool to (N,T,9)
+                  -> PCA to (N,T,K) -> per-feature z-score
 The official test set is loaded lazily by `load_har_test`, never by the training split loader.
 """
 from dataclasses import dataclass
@@ -51,24 +52,30 @@ def downsample(X: np.ndarray, n_steps: int) -> np.ndarray:
 
 
 class HARPreprocessor:
-    """Downsample + z-score + PCA + z-score, fitted on training data only."""
+    """z-score -> temporal average pooling -> PCA -> z-score, fitted on training data only."""
 
-    def __init__(self, n_steps: int = 16, n_features: int = 4):
-        self.n_steps, self.n_features = n_steps, n_features
-        self.pca = PCA(n_components=n_features)
+    def __init__(self, n_steps: int = 16, n_features: int = 4, use_pca: bool = True):
+        self.use_pca = use_pca
+        self.n_steps = n_steps
+        self.n_features = n_features if use_pca else len(SIGNALS)
+        self.pca = PCA(n_components=n_features) if use_pca else None
 
     def fit(self, X_raw: np.ndarray) -> "HARPreprocessor":
-        X = downsample(X_raw, self.n_steps)
-        flat = X.reshape(-1, X.shape[-1])
-        self.mu, self.sd = flat.mean(0), flat.std(0)
-        Z = self.pca.fit_transform((flat - self.mu) / self.sd)
-        self.pmu, self.psd = Z.mean(0), Z.std(0)
+        flat_raw = X_raw.reshape(-1, X_raw.shape[-1])
+        self.mu, self.sd = flat_raw.mean(0), flat_raw.std(0)
+        X = downsample((X_raw - self.mu) / self.sd, self.n_steps)
+        Z = X.reshape(-1, X.shape[-1])
+        if self.use_pca:
+            Z = self.pca.fit_transform(Z)
+        self.pmu, self.psd = Z.mean(0), Z.std(0)   # final per-feature z-score (PCA or raw channels)
         return self
 
     def transform(self, X_raw: np.ndarray) -> np.ndarray:
-        X = downsample(X_raw, self.n_steps)
+        X = downsample((X_raw - self.mu) / self.sd, self.n_steps)
         n, t, c = X.shape
-        Z = self.pca.transform((X.reshape(-1, c) - self.mu) / self.sd)
+        Z = X.reshape(-1, c)
+        if self.use_pca:
+            Z = self.pca.transform(Z)
         Z = (Z - self.pmu) / self.psd
         return Z.reshape(n, t, self.n_features).astype(np.float32)
 
@@ -85,7 +92,7 @@ class HARSplits:
     preproc: HARPreprocessor
 
 
-def load_har_splits(root, n_steps=16, n_features=4, val_size=0.2, split_seed=42) -> HARSplits:
+def load_har_splits(root, n_steps=16, n_features=4, val_size=0.2, split_seed=42, use_pca=True) -> HARSplits:
     """Subject-grouped train/val split of the official training set (no test access)."""
     root = Path(root)
     X, y, subj = _load_split(root, "train")
@@ -93,7 +100,7 @@ def load_har_splits(root, n_steps=16, n_features=4, val_size=0.2, split_seed=42)
                   .split(X, y, groups=subj))
     if np.intersect1d(subj[tr], subj[va]).size:
         raise RuntimeError("Subject leakage between train and validation")
-    pre = HARPreprocessor(n_steps, n_features).fit(X[tr])
+    pre = HARPreprocessor(n_steps, n_features, use_pca).fit(X[tr])
     return HARSplits(pre.transform(X[tr]), y[tr], subj[tr],
                      pre.transform(X[va]), y[va], subj[va], pre)
 
@@ -112,8 +119,9 @@ def participant_balanced_sampler(subjects: np.ndarray, seed: int) -> WeightedRan
     return WeightedRandomSampler(torch.as_tensor(w, dtype=torch.double), len(w), True, generator=g)
 
 
-def make_loader(X, y, batch_size, sampler=None, shuffle=False) -> DataLoader:
-    """Wrap numpy arrays in a DataLoader."""
+def make_loader(X, y, batch_size, sampler=None, shuffle=False, seed=0) -> DataLoader:
+    """Wrap numpy arrays in a DataLoader (seeded shuffling, no worker processes)."""
     ds = TensorDataset(torch.as_tensor(X, dtype=torch.float32), torch.as_tensor(y, dtype=torch.long))
-    return DataLoader(ds, batch_size=batch_size, sampler=sampler,
-                      shuffle=shuffle if sampler is None else False)
+    gen = torch.Generator().manual_seed(seed)
+    return DataLoader(ds, batch_size=batch_size, sampler=sampler, generator=gen,
+                      shuffle=shuffle if sampler is None else False, num_workers=0)
