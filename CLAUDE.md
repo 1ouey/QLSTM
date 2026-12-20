@@ -5,6 +5,14 @@ Master 2 Quantum ML course project 16 (Quantum LSTM): a QLSTM whose 4 gates are 
 The course handout (`master Projects-3.pdf`, pp. 47-49 for this project) is NOT in the repo; ask the user if needed.
 Code lives in `03_CODE/` (see its README). Folder layout `01_REPORT ... 07_EXTRA` follows the handout.
 
+**Full documentation:** `02_DOCUMENTATION/PROJECT_LOG.md` (everything done, all results, verified findings, compute notes) and
+`02_DOCUMENTATION/ROADMAP.md` (step-by-step plan, ablation grids A-D, open decisions, deliverables). Read these first;
+update them when results or decisions change. Key extra findings: each literal-skeleton gate equals
+`sigmoid(cos(x0 + h0 + theta00))` (only qubit 0 matters, 7 of 8 weights dead); at 1 circuit layer the RZ weights have exactly
+zero gradient (RZ matters from 2 layers); in the `paper` encoding features = hidden = qubits is forced by the skeleton, so the
+handout's qubit ablation (4/6/8) needs PCA to n features, hidden n, and LSTM twins with F = H = n. The CUDA fix for `circuits.py`
+was made on the second PC and may not be pushed yet (check `git log` before redoing it).
+
 ## How the user wants to work
 - Discuss the architecture/plan first; **do not train anything until the user says so**.
 - Never add a co-author or Claude attribution line to commits or PRs. Commit/push only when asked.
