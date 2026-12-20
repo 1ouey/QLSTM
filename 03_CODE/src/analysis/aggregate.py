@@ -38,7 +38,9 @@ def main(runs_dir="results/runs", split="val"):
         return
     table = summarize(df)
     print(table.to_string(index=False))
-    table.to_csv(Path(runs_dir).parent / f"summary_{split}.csv", index=False)
+    name = Path(runs_dir).name
+    table.to_csv(Path(runs_dir).parent / (f"summary_{split}.csv" if name == "runs" else f"summary_{name}_{split}.csv"),
+                 index=False)
 
 
 if __name__ == "__main__":

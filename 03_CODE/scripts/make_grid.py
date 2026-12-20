@@ -14,9 +14,9 @@ def base(name, n_steps, model):
             "data": {"name": "har", "root": "../UCI HAR Dataset", "n_steps": n_steps, "n_features": 4,
                      "use_pca": True, "val_size": 0.2, "split_seed": 42},
             "model": model,
-            "train": {"epochs": 100, "patience": 15, "batch_size": 64, "lr": 0.001,
+            "train": {"epochs": 300, "patience": 30, "batch_size": 64, "lr": 0.001,
                       "weight_decay": 0.0001, "sampler": "none", "max_train_samples": None},
-            "output_dir": "results/runs"}
+            "output_dir": "results/runs_v2"}
 
 
 def main():

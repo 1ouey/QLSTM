@@ -17,7 +17,7 @@ from src.utils import load_config, resolve  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pattern", default="*")
-    ap.add_argument("--seeds", type=int, nargs="+", default=[42, 7, 123])
+    ap.add_argument("--seeds", type=int, nargs="+", default=[42, 7, 123, 2024, 99])
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
