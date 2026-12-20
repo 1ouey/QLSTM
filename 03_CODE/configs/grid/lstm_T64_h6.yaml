@@ -4,6 +4,7 @@ evaluate_test: false
 runtime:
   threads: 1
   deterministic: true
+  device: cpu
 data:
   name: har
   root: ../UCI HAR Dataset

@@ -18,6 +18,14 @@ Dataset: unpack "UCI HAR Dataset" next to this folder (path set in `configs/*.ya
 Outputs go to `results/runs/<experiment>_s<seed>/` (metrics.json, history.csv, config.yaml).
 Runs use 1 CPU thread and deterministic torch settings (recorded in metrics.json).
 
+## GPU (optional, CUDA)
+    pip install torch --index-url https://download.pytorch.org/whl/cu124   # CUDA build (pick the one for your driver)
+    python scripts/benchmark_device.py --device cpu  --batch 64 256 1024
+    python scripts/benchmark_device.py --device cuda --batch 64 256 1024
+    python scripts/run_experiment.py configs/xxx.yaml --device cuda        # or runtime.device: cuda|auto in the config
+Our circuits are tiny, so a GPU may not beat the CPU: benchmark first, compare devices only on the same machine,
+and note the device in the report (it is saved in each metrics.json). The CUDA path is untested on real hardware.
+
 ## Layout
 `src/data` loading + preprocessing (subject-grouped split; downsample 128->16, z-score, PCA->4, train-fit only) ·
 `src/quantum` VQC circuit, QLSTM cell · `src/classical` baselines · `src/models` factory · `src/training` loop/metrics ·

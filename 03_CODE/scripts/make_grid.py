@@ -10,7 +10,7 @@ HIDDEN = (4, 6, 8, 16)          # 4 = main row (PDF-faithful); 6/8/16 = extra ca
 
 def base(name, n_steps, model):
     return {"experiment": name, "seed": 42, "evaluate_test": False,
-            "runtime": {"threads": 1, "deterministic": True},
+            "runtime": {"threads": 1, "deterministic": True, "device": "cpu"},
             "data": {"name": "har", "root": "../UCI HAR Dataset", "n_steps": n_steps, "n_features": 4,
                      "use_pca": True, "val_size": 0.2, "split_seed": 42},
             "model": model,

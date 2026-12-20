@@ -1,4 +1,5 @@
 """Small shared helpers: seeding, config loading, paths."""
+import os
 import random
 from pathlib import Path
 
@@ -28,13 +29,35 @@ def resolve(path) -> Path:
     return p if p.is_absolute() else (CODE_ROOT / p).resolve()
 
 
-def setup_runtime(threads: int = 1, deterministic: bool = True) -> dict:
-    """Fix CPU thread count and determinism flags; return the settings for logging."""
+def get_device(name: str = "cpu") -> torch.device:
+    """'cpu', 'cuda' (or 'cuda:N') or 'auto' (cuda if available, else cpu)."""
+    if name == "auto":
+        name = "cuda" if torch.cuda.is_available() else "cpu"
+    if name.startswith("cuda") and not torch.cuda.is_available():
+        raise RuntimeError("device 'cuda' requested but torch.cuda.is_available() is False "
+                           "(install a CUDA build of PyTorch and check the NVIDIA driver)")
+    return torch.device(name)
+
+
+def setup_runtime(threads: int = 1, deterministic: bool = True, device: str = "cpu") -> dict:
+    """Fix CPU threads, determinism flags and device; return the settings for logging."""
+    dev = get_device(device)
+    if dev.type == "cuda":
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")   # needed for deterministic cuBLAS
     torch.set_num_threads(threads)
     try:
         torch.set_num_interop_threads(1)
     except RuntimeError:  # already set / parallel work already started
         pass
     torch.use_deterministic_algorithms(deterministic)
-    return {"threads": torch.get_num_threads(), "deterministic": deterministic,
-            "torch": torch.__version__}
+    info = {"threads": torch.get_num_threads(), "deterministic": deterministic,
+            "torch": torch.__version__, "device": str(dev)}
+    if dev.type == "cuda":
+        info["gpu"] = torch.cuda.get_device_name(dev)
+    return info
+
+
+def sync(device) -> None:
+    """Wait for queued GPU work so wall-clock timings are correct (no-op on CPU)."""
+    if torch.device(device).type == "cuda":
+        torch.cuda.synchronize(device)

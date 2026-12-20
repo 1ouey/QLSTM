@@ -15,7 +15,7 @@ from src.data.har import (load_har_splits, load_har_test, make_loader,  # noqa: 
                           participant_balanced_sampler)
 from src.models.factory import build_model, count_params  # noqa: E402
 from src.training.train import fit, metrics, predict  # noqa: E402
-from src.utils import load_config, resolve, set_seed, setup_runtime  # noqa: E402
+from src.utils import get_device, load_config, resolve, set_seed, setup_runtime  # noqa: E402
 
 
 def main():
@@ -23,6 +23,7 @@ def main():
     ap.add_argument("config")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--epochs", type=int, default=None)
+    ap.add_argument("--device", default=None, help="cpu | cuda | auto (overrides runtime.device)")
     args = ap.parse_args()
     cfg = load_config(args.config)
     if args.seed is not None:
@@ -31,7 +32,9 @@ def main():
         cfg["train"]["epochs"] = args.epochs
     seed, d, t = cfg["seed"], cfg["data"], cfg["train"]
     rt = cfg.get("runtime", {})
-    runtime = setup_runtime(rt.get("threads", 1), rt.get("deterministic", True))
+    device = args.device or rt.get("device", "cpu")
+    runtime = setup_runtime(rt.get("threads", 1), rt.get("deterministic", True), device)
+    dev = get_device(device)
     set_seed(seed)
 
     root = resolve(d["root"])
@@ -59,7 +62,7 @@ def main():
         train_loader = make_loader(sp.X_train, sp.y_train, t["batch_size"], sampler=sampler,
                                    shuffle=True, seed=seed)
         val_loader = make_loader(sp.X_val, sp.y_val, 256)
-        model = build_model(cfg)
+        model = build_model(cfg).to(dev)
         n_params = count_params(model)
         print(f"{cfg['experiment']} seed={seed} params={n_params} train={len(sp.y_train)} val={len(sp.y_val)}")
         hist, secs, best_epoch = fit(model, train_loader, val_loader, t["epochs"], t["lr"],

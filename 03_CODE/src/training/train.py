@@ -7,6 +7,8 @@ import torch
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, roc_auc_score
 from torch import nn
 
+from ..utils import sync
+
 N_CLASSES = 6
 
 
@@ -15,12 +17,14 @@ def predict(model, loader):
     """Return (loss, y_true, y_pred, probs) over a loader (order preserved if not shuffled)."""
     model.eval()
     ce = nn.CrossEntropyLoss(reduction="sum")
+    dev = next(model.parameters()).device
     loss, ys, ps = 0.0, [], []
     for x, y in loader:
+        x, y = x.to(dev), y.to(dev)
         out = model(x)
         loss += ce(out, y).item()
-        ys.append(y.numpy())
-        ps.append(torch.softmax(out, 1).numpy())
+        ys.append(y.cpu().numpy())
+        ps.append(torch.softmax(out, 1).cpu().numpy())
     y, probs = np.concatenate(ys), np.concatenate(ps)
     return loss / len(y), y, probs.argmax(1), probs
 
@@ -44,6 +48,7 @@ def fit(model, train_loader, val_loader, epochs, lr, weight_decay, patience=None
     Stops early if validation loss does not improve for `patience` epochs.
     Returns (history, seconds, best_epoch).
     """
+    dev = next(model.parameters()).device
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
     ce = nn.CrossEntropyLoss()
     hist, best, best_state, best_epoch, bad = [], float("inf"), None, 0, 0
@@ -53,6 +58,7 @@ def fit(model, train_loader, val_loader, epochs, lr, weight_decay, patience=None
         te = time.perf_counter()
         tot, n = 0.0, 0
         for x, y in train_loader:
+            x, y = x.to(dev), y.to(dev)
             opt.zero_grad()
             loss = ce(model(x), y)
             loss.backward()
@@ -60,6 +66,7 @@ def fit(model, train_loader, val_loader, epochs, lr, weight_decay, patience=None
             tot += loss.item() * len(y)
             n += len(y)
         vl, yv, pv, _ = predict(model, val_loader)
+        sync(dev)
         row = {"epoch": ep, "train_loss": tot / n, "val_loss": vl,
                "val_acc": float(accuracy_score(yv, pv)), "epoch_seconds": time.perf_counter() - te}
         hist.append(row)

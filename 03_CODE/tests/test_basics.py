@@ -102,6 +102,25 @@ def test_early_stopping_and_determinism():
     assert losses[0] == losses[1]                                   # same seed -> identical result
 
 
+def test_device_selection_and_cpu_training():
+    from src.classical.lstm import SmallLSTM
+    from src.training.train import fit, predict
+    from src.utils import get_device, setup_runtime
+    assert get_device("cpu").type == "cpu"
+    assert get_device("auto").type in ("cpu", "cuda")
+    if not torch.cuda.is_available():
+        try:
+            get_device("cuda")
+            raise AssertionError("expected RuntimeError")
+        except RuntimeError:
+            pass
+    assert setup_runtime(1, True, "cpu")["device"] == "cpu"
+    tr, va, _ = _toy_loaders(2)
+    m = SmallLSTM(4, 4).to(get_device("cpu"))
+    fit(m, tr, va, epochs=2, lr=1e-2, weight_decay=0, log=lambda *_: None)
+    assert predict(m, va)[3].shape == (100, 6)
+
+
 def test_grid_and_aggregate(tmp_path=None):
     import json
     import tempfile
