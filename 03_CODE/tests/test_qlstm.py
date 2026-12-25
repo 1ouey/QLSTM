@@ -122,7 +122,7 @@ def test_improved_fixes_them():
 def test_gate_range():
     def forget_range(m):
         """Forget gate when the circuit outputs its extremes -1 and +1."""
-        m.cell._gate = lambda g, z: z
+        m.cell._gate = lambda g, z, raw=None: z
         return [m.cell._open("f", torch.tensor(v, dtype=torch.float64)).item() for v in (-1.0, 1.0)]
     assert np.allclose(forget_range(make("handout")), [0.2689, 0.7311], atol=1e-4)
     assert np.allclose(forget_range(make("improved")), [0.1192, 0.9820], atol=1e-4)
@@ -151,7 +151,8 @@ def test_formula_equals_pennylane():
     variants = [("handout", {}), ("improved", {})] + [("improved", o) for o in (
         {"readout": "qubit0"}, {"rot_order": "ry_rz"}, {"memory_axis": "RY"}, {"gate_range": "fixed"},
         {"init_std": 0.1}, {"entangler": "ring"}, {"gate_range": "linear"},
-        {"entangler": "ring", "gate_range": "linear"}, {"encoding": "concat_linear", "memory_axis": "RY"})]
+        {"entangler": "ring", "gate_range": "linear"}, {"angle_scale": "learned"}, {"angle_map": "arctan"},
+        {"angle_scale": "learned", "angle_map": "arctan"}, {"encoding": "concat_linear", "memory_axis": "RY"})]
     for name, o in variants:
         res = []
         for sim in ("pennylane", "formula"):
@@ -207,10 +208,65 @@ def test_linear_layer():
         assert features_reaching_slots(m, 1).all()                  # full W: every slot sees everything at once
 
 
+def test_angle_options():
+    a, s = make("improved"), make("improved", angle_scale="learned")
+    t, st = make("improved", angle_map="arctan"), make("improved", angle_map="arctan", angle_scale="learned")
+    assert [count_params(m) for m in (a, s, t, st)] == [68, 100, 68, 100]
+    assert torch.allclose(a(data()), s(data()), atol=1e-12)         # scaling starts at 1: same model before training
+    assert torch.allclose(t(data()), st(data()), atol=1e-12)
+    assert not torch.allclose(a(data()), t(data()), atol=1e-3)
+    for m in (s, st):
+        assert live_weights(m) == [8, 8, 8, 8]
+        assert all((m.cell.angle_weight[g].grad.abs() > 1e-10).all() for g in GATES)
+    z = torch.rand(3, 8, dtype=torch.float64)                       # without arctan an input shifted by 2 pi looks identical
+    z2 = z + 2 * torch.pi
+    assert torch.allclose(a.cell._gate("i", z), a.cell._gate("i", z2), atol=1e-10)
+    assert not torch.allclose(t.cell._gate("i", z), t.cell._gate("i", z2), atol=1e-3)
+
+
 def test_ring_circuit_size():
     o = dict(readout="all", rot_order="rz_ry", memory_axis="RX", entangler="ring")
     s = circuit_stats(4, 1, "paper", **o)
     assert s["num_gates"] == 20 and s["gate_types"]["CNOT"] == 4
+
+
+def test_statevector_equals_pennylane():
+    """Outputs and all gradients, for re-uploading and for options we may combine with it."""
+    two = {"n_layers": 2, "reupload": True}
+    variants = [("handout", {}), ("improved", {}), ("improved", {"n_layers": 2}), ("improved", {**two}),
+                ("improved", {**two, "angle_map": "arctan"}), ("improved", {**two, "angle_scale": "learned"}),
+                ("improved", {**two, "entangler": "ring"}), ("improved", {**two, "rot_order": "ry_rz"}),
+                ("improved", {**two, "memory_axis": "RY", "gate_range": "linear"}),
+                ("improved", {**two, "n_layers": 3, "readout": "qubit0"})]
+    for name, o in variants:
+        res = []
+        for sim in ("pennylane", "statevector"):
+            m, x = make(name, simulator=sim, **o), data()[:, :3].clone().requires_grad_()
+            out = m(x)
+            out.square().sum().backward()
+            res.append([out.detach(), x.grad] + [p.grad for p in m.parameters()])
+        assert len(res[0]) == len(res[1])
+        for a, b in zip(*res):
+            assert torch.allclose(a, b, atol=1e-10), (name, o)
+
+
+def test_statevector_equals_pennylane_6_and_8_qubits():
+    from src.quantum.qlstm_cell import QLSTMClassifier
+    for n in (6, 8):
+        out = []
+        for sim in ("pennylane", "statevector"):
+            torch.manual_seed(0)
+            m = QLSTMClassifier(n, n, n_qubits=n, n_layers=2, encoding="paper", rot_order="rz_ry", memory_axis="RX",
+                                gate_range="learned", init_std=1.0, reupload=True, simulator=sim).double()
+            out.append(m(data(n)[:, :2]))
+        assert torch.allclose(*out, atol=1e-10)
+
+
+def test_reuploading():
+    m = make("improved", n_layers=2, reupload=True, simulator="statevector")
+    assert count_params(m) == 100 and live_weights(m) == [16, 16, 16, 16]
+    assert features_reaching_slots(m, 1)[0].tolist() == [True, True, False, False]   # slot 0 now also sees feature 1
+    assert features_reaching_slots(m, 3).all()                                       # and everything after 3 steps
 
 
 def test_formula_refuses_two_layers():
@@ -223,6 +279,7 @@ def test_formula_refuses_two_layers():
 
 def test_invalid_options_are_rejected():
     for bad in ({"readout": "x"}, {"rot_order": "x"}, {"memory_axis": "x"}, {"gate_range": "x"}, {"simulator": "x"}, {"entangler": "x"},
+                {"angle_map": "x"}, {"angle_scale": "x"},
                 {"gate_range": "linear", "readout": "qubit0"},
                 {"encoding": "concat_linear"}):
         try:

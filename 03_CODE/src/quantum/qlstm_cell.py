@@ -20,14 +20,20 @@ Design options tested on top of "improved":
     entangler    "chain" -> "ring"    : closes the CNOT loop, so every slot ends up seeing every feature
     gate_range   "learned" -> "linear": W * VQC + b after each of the four circuits (W is n x n) replaces k and b.
                                         W starts diagonal with the same values, so the model starts equal to "learned"
+    angle_map    "none"  -> "arctan"  : encode arctan(x), arctan(h) (as Chen et al.), so large inputs cannot wrap around
+    angle_scale  "fixed" -> "learned" : each angle is multiplied by a trainable factor (2n per circuit, starting at 1)
 
-simulator="pennylane" (reference) or "formula" (exact closed form, 1 layer only, see formula.py).
+    reupload     False   -> True      : with n_layers >= 2, encode x and h again before every layer
+
+simulator="pennylane" (reference), "formula" (exact closed form, 1 layer only, see formula.py) or
+"statevector" (exact, any number of layers, see statevector.py).
 """
 import torch
 from torch import nn
 
 from .circuits import build_circuit, make_vqc_layer
 from .formula import FormulaVQC
+from .statevector import StatevectorVQC
 
 GATES = ("i", "f", "o", "c")
 GATE_SCALE_INIT = 3.0
@@ -38,6 +44,7 @@ class QLSTMCell(nn.Module):
     def __init__(self, input_size, hidden_size, n_qubits=4, n_layers=1,
                  encoding="concat_linear", device="default.qubit", diff_method="backprop",
                  readout="all", rot_order="ry_rz", memory_axis="RY", gate_range="fixed", init_std=0.1, entangler="chain",
+                 angle_map="none", angle_scale="fixed", reupload=False,
                  simulator="pennylane"):
         super().__init__()
         self.hidden_size, self.encoding = hidden_size, encoding
@@ -53,7 +60,19 @@ class QLSTMCell(nn.Module):
         if gate_range == "linear" and (encoding != "paper" or readout != "all"):
             raise ValueError("gate_range='linear' needs encoding='paper' and readout='all'")
         self.gate_range = gate_range
+        if angle_map not in ("none", "arctan"):
+            raise ValueError(f"unknown angle_map {angle_map!r}")
+        if angle_scale not in ("fixed", "learned"):
+            raise ValueError(f"unknown angle_scale {angle_scale!r}")
+        if encoding != "paper" and (angle_map, angle_scale) != ("none", "fixed"):
+            raise ValueError("angle_map and angle_scale need encoding='paper'")
+        self.simulator = simulator
+        self.angle_map, self.angle_scale = angle_map, angle_scale
+        if angle_scale == "learned":
+            self.angle_weight = nn.ParameterDict({g: nn.Parameter(torch.ones(2 * n_qubits)) for g in GATES})
         options = dict(readout=readout, rot_order=rot_order, memory_axis=memory_axis, entangler=entangler)
+        if reupload:
+            options["reupload"] = True
         if simulator == "pennylane":
             def make():
                 return make_vqc_layer(n_qubits, n_layers, encoding, device, diff_method, init_std, **options)
@@ -62,6 +81,11 @@ class QLSTMCell(nn.Module):
 
             def make():
                 return FormulaVQC(n_qubits, n_layers, encoding, init_std, **options)
+        elif simulator == "statevector":
+            build_circuit(n_qubits, n_layers, encoding, **options)
+
+            def make():
+                return StatevectorVQC(n_qubits, n_layers, encoding, init_std, **options)
         else:
             raise ValueError(f"unknown simulator {simulator!r}")
         self.vqc = nn.ModuleDict({g: make() for g in GATES})
@@ -79,15 +103,21 @@ class QLSTMCell(nn.Module):
             self.pre = nn.ModuleDict({g: nn.Linear(input_size + hidden_size, n_qubits) for g in GATES})
             self.post = nn.ModuleDict({g: nn.Linear(n_qubits, hidden_size) for g in GATES})
 
-    def _gate(self, g, z):
+    def _angles(self, g, z):
+        if self.angle_map == "arctan":
+            z = torch.atan(z)
+        return z * self.angle_weight[g] if self.angle_scale == "learned" else z
+
+    def _gate(self, g, z, raw=None):
+        """Circuit g and its classical post-processing; raw = circuit outputs if already computed."""
         if self.encoding == "paper":
-            v = self.vqc[g](z)
+            v = self.vqc[g](self._angles(g, z)) if raw is None else raw[g]
             return self.mix[g](v) if self.gate_range == "linear" else v
         return self.post[g](self.vqc[g](self.pre[g](z)))
 
-    def _open(self, g, z):
+    def _open(self, g, z, raw=None):
         """Gate value in (0, 1) for g in i, f, o."""
-        v = self._gate(g, z)
+        v = self._gate(g, z, raw)
         if self.gate_range == "learned":
             v = self.scale[g] * v + self.bias[g]
         return torch.sigmoid(v)
@@ -95,10 +125,14 @@ class QLSTMCell(nn.Module):
     def forward(self, x, state):
         h, c = state
         z = torch.cat([x, h], dim=-1)
-        i = self._open("i", z)
-        f = self._open("f", z)
-        o = self._open("o", z)
-        g = torch.tanh(self._gate("c", z))
+        raw = None
+        if self.simulator == "statevector":                  # the four circuits in one batch
+            raw = dict(zip(GATES, StatevectorVQC.run_all([self.vqc[g] for g in GATES],
+                                                         [self._angles(g, z) for g in GATES])))
+        i = self._open("i", z, raw)
+        f = self._open("f", z, raw)
+        o = self._open("o", z, raw)
+        g = torch.tanh(self._gate("c", z, raw))
         c = f * c + i * g
         h = o * torch.tanh(c)
         return h, c

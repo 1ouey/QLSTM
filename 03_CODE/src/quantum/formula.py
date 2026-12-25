@@ -18,7 +18,7 @@ class FormulaVQC(nn.Module):
     """Drop-in replacement for circuits.make_vqc_layer: same weights, same initialisation, same output."""
 
     def __init__(self, n_qubits, n_layers, encoding="concat_linear", init_std=0.1,
-                 readout="all", rot_order="ry_rz", memory_axis="RY", entangler="chain"):
+                 readout="all", rot_order="ry_rz", memory_axis="RY", entangler="chain", reupload=False):
         super().__init__()
         if n_layers != 1:
             raise ValueError("simulator='formula' is only exact for n_layers=1; use 'pennylane'")

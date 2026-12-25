@@ -2,8 +2,8 @@
 from ..classical.lstm import SmallLSTM
 from ..quantum.qlstm_cell import QLSTMClassifier
 
-CIRCUIT_OPTIONS = ("readout", "rot_order", "memory_axis", "entangler")
-CELL_OPTIONS = CIRCUIT_OPTIONS + ("gate_range", "init_std", "simulator")
+CIRCUIT_OPTIONS = ("readout", "rot_order", "memory_axis", "entangler", "reupload")
+CELL_OPTIONS = CIRCUIT_OPTIONS + ("gate_range", "init_std", "simulator", "angle_map", "angle_scale")
 
 
 def pick(m: dict, keys) -> dict:

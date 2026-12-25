@@ -32,7 +32,7 @@ def cnot_pairs(n_qubits: int, entangler: str) -> list:
 
 def build_circuit(n_qubits, n_layers, encoding="concat_linear",
                   device="default.qubit", diff_method="backprop",
-                  readout="all", rot_order="ry_rz", memory_axis="RY", entangler="chain"):
+                  readout="all", rot_order="ry_rz", memory_axis="RY", entangler="chain", reupload=False):
     """Return the QNode (inputs, weights) -> list of <Z_i>."""
     if readout not in ("all", "qubit0"):
         raise ValueError(f"unknown readout {readout!r}")
@@ -49,12 +49,13 @@ def build_circuit(n_qubits, n_layers, encoding="concat_linear",
 
     @qml.qnode(dev, interface="torch", diff_method=diff_method)
     def circuit(inputs, weights):
-        for i in range(n_qubits):
-            qml.RY(inputs[..., i], wires=i)
-        if encoding == "paper":
-            for i in range(n_qubits):
-                memory_gate(inputs[..., n_qubits + i], wires=i)
         for layer in range(n_layers):
+            if layer == 0 or reupload:                       # reupload: encode the same input before every layer
+                for i in range(n_qubits):
+                    qml.RY(inputs[..., i], wires=i)
+                if encoding == "paper":
+                    for i in range(n_qubits):
+                        memory_gate(inputs[..., n_qubits + i], wires=i)
             for i in range(n_qubits):
                 if rot_order == "rz_ry":
                     qml.RZ(weights[layer, i, 1], wires=i)
