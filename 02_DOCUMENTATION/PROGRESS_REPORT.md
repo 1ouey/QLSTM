@@ -157,6 +157,23 @@ final test may give a slightly lower number.
 | Macro-F1 | 41.1 | 83.8 |
 | Recall upstairs / downstairs | 4 / 0 | 75 / 71 |
 
+### 7.7 Longer sequences (final QLSTM, 5 seeds)
+| Time steps | QLSTM RT, seeds 42 / 7 / 123 / 2024 / 99 | RT accuracy | RT macro-F1 | RT AUC | LSTM hidden 4 | Gap |
+|---|---|---|---|---|---|---|
+| 16 | 89.6 / 81.8 / 81.5 / 86.0 / 83.0 | **84.4 +- 3.1** | 83.8 +- 3.1 | 0.978 | 89.9 +- 0.9 | 5.6 |
+| 32 | 77.5 / 80.2 / 83.5 / 81.7 / 82.0 | 81.0 +- 2.0 | 80.3 +- 1.9 | 0.969 | 91.0 +- 1.2 | 10.0 |
+| 64 | 89.1 / 84.0 / 83.6 / 75.5 / 83.5 | 83.1 +- 4.4 | 82.5 +- 4.6 | 0.972 | 89.1 +- 2.1 | 6.0 |
+
+Longer sequences do not help the QLSTM, and the LSTM is ahead on every seed at every length.
+
+| Mean loss at the best epoch (train / validation) | T=16 | T=32 | T=64 |
+|---|---|---|---|
+| QLSTM RT | 0.34 / 0.44 | 0.44 / 0.52 | 0.36 / 0.47 |
+| LSTM hidden 4 | 0.25 / 0.31 | 0.25 / 0.30 | 0.26 / 0.36 |
+
+The QLSTM underfits compared with the LSTM, and its result depends strongly on the starting weights. Both models overfit after their best epoch; early stopping limits it.
+Possible causes (not tested yet): limited circuit outputs, a hard optimisation landscape, small size, few training people. Details in PROJECT_LOG 6.13.
+
 ## 8. The formula for the circuit
 Before the CNOTs the qubits are independent, and the CNOT chain multiplies their values: output k = s_0 * s_1 * ... * s_k. We compute this directly
 instead of simulating every gate. Outputs and gradients match PennyLane in our tests, and the 5 trained models give the same prediction for all 1,801 validation

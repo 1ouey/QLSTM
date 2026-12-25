@@ -38,7 +38,7 @@ LSTM: lr 0.01 (better in all 12 comparisons, 2026-12-25). QLSTM: 0.01 as well (7
    - [x] angle scaling 81.5, arctan (T) 80.1, both 78.5
    - [x] re-uploading alone 80.0, with arctan (RT) 84.4
    - not run: C (W layer) with its two controls
-6. [ ] Final design at other sizes: [x] `handout` row (T=16, n=4): 51.2 +- 0.4; [ ] RT at T = 32 and 64 (n=4), started 2026-12-25; [ ] RT with n = 8 and 6 (T=16), time them first
+6. [ ] Final design at other sizes: [x] `handout` row (T=16, n=4): 51.2 +- 0.4; [x] RT at T = 32 and 64 (n=4): 81.0 +- 2.0 and 83.1 +- 4.4 (PROJECT_LOG 6.13); [ ] RT with n = 8 and 6 (T=16), timed (PROJECT_LOG 7), not started
 7. [ ] Ablation: RT minus one change at a time (T=16, n=4; without arctan = R and without re-uploading = T are done)
 8. [ ] QRNN, `concat_linear`, barren plateaus, noise study
 9. [ ] Final test evaluation, once, all models frozen

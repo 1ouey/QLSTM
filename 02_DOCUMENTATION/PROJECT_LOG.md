@@ -273,7 +273,34 @@ Same settings as RT (T=16, 4 features, lr 0.01, batch 64, up to 300 epochs, pati
 - Recall H (walk/up/down/sit/stand/lay): 51/4/0/43/88/99. All runs stopped early (best epochs 146-218), so it is limited by its design, not by training time.
 - This replaces the 1-seed pilot number (48.9, batch 256, 100 epochs) in comparisons.
 
+### 6.13 Final QLSTM at 16, 32 and 64 time steps (2026-12-25); `results/runs_qlstm_final/`
+RT, 4 qubits, 100 params, lr 0.01, batch 64, up to 300 epochs, patience 30, validation only. LSTM hidden 4 has 190 params.
+| Time steps | QLSTM RT, seeds 42 / 7 / 123 / 2024 / 99 | RT accuracy | RT macro-F1 | RT AUC | LSTM hidden 4 | Gap |
+|---|---|---|---|---|---|---|
+| 16 | 89.6 / 81.8 / 81.5 / 86.0 / 83.0 | **84.4 +- 3.1** | 83.8 +- 3.1 | 0.978 | 89.9 +- 0.9 | 5.6 |
+| 32 | 77.5 / 80.2 / 83.5 / 81.7 / 82.0 | 81.0 +- 2.0 | 80.3 +- 1.9 | 0.969 | 91.0 +- 1.2 | 10.0 |
+| 64 | 89.1 / 84.0 / 83.6 / 75.5 / 83.5 | 83.1 +- 4.4 | 82.5 +- 4.6 | 0.972 | 89.1 +- 2.1 | 6.0 |
+
+- Longer sequences do not help RT. Paired differences: T=32 - T=16 = -3.4 (standard error 2.4), T=64 - T=16 = -1.3 (2.4): too close to rank. T=16 stays the main setting.
+- The LSTM is ahead on all 5 seeds at every length.
+- Mean training time per run (up to 4 in parallel): 18.6 / 21.0 / 42.2 min.
+
+| Mean loss at the best epoch (train / validation) | T=16 | T=32 | T=64 |
+|---|---|---|---|
+| QLSTM RT | 0.34 / 0.44 | 0.44 / 0.52 | 0.36 / 0.47 |
+| LSTM hidden 4 | 0.25 / 0.31 | 0.25 / 0.30 | 0.26 / 0.36 |
+
+- Observed: RT underfits compared with the LSTM at every length. Not explained by sequence length alone (T=64 fits about as well as T=16).
+- Observed: strong dependence on the starting weights. At T=64 the last-epochs training loss is 0.29 for seed 42 and 0.42 (flat) for seed 2024, with the same model.
+- Observed: after the best epoch, validation loss rises for both models while training loss falls (overfitting to the 16 training people); early stopping limits it.
+  Clear RT case: T=32 seed 42, train 0.48 -> 0.37, validation 0.57 -> 0.63.
+- Observed: the three weakest runs have their best epoch at 13-16. The LSTM also peaks early (15-29 on many seeds) without a loss in accuracy, so early peaking is not the cause by itself.
+- Possible causes, not tested: limited circuit outputs (fixed combinations of sines/cosines, values in [-1, 1]), hard optimisation landscape, small size (100 params),
+  few training people, noisy model selection on 5 validation people. Possible checks: 6 and 8 qubits (size), gradient variance study (landscape), more seeds.
+
 ## 7. Compute notes
+- RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
+  Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.
 - **Decision (2026-12-22): no GPU, everything runs on the laptop CPU.** The GPU figures below are kept for the record only.
 - Laptop (i5-1135G7, 4 cores), 1 thread, QLSTM `paper` 4 qubits, T=16 (verified): batch 64 ~0.49 s/batch (~42 s/epoch); batch 256 ~0.53 s/batch (~11.5 s/epoch).
   PennyLane `lightning.qubit` was ~12x slower here (tiny circuits are overhead-bound). Qiskit Aer would not speed up training (reasons: per-operation overhead, no autograd).
