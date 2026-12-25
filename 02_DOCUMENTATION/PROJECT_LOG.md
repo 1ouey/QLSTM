@@ -56,9 +56,10 @@ Scope decision: everything in the handout except the IBM hardware run.
 | `scripts/make_grid.py`, `run_grid.py`, `run_experiment.py` | config generation, parallel runner (<=4 processes, 1 thread each), single run |
 | `scripts/benchmark_device.py`, `src/utils.py` | CPU/CUDA timing and device handling |
 | `configs/qlstm/` | `handout` and `improved` QLSTM (training settings provisional) |
+| `configs/qlstm_design/`, `scripts/make_qlstm_design.py` | QLSTM design comparisons at 4 qubits |
 | `configs/lstm_twins/`, `scripts/make_lstm_twins.py` | matched LSTM grid; run with `run_grid.py --dir lstm_twins` |
 | `src/quantum/formula.py` | exact closed form of the 1-layer circuit (optional) |
-| `tests/test_qlstm.py` | 10 tests (handout equivalence, its weaknesses, the fixes, each fix removed, formula = PennyLane) |
+| `tests/test_qlstm.py` | 13 tests (handout equivalence, its weaknesses, the fixes, each fix removed, formula = PennyLane) |
 | `tests/test_basics.py` | 9 tests (preprocessing order and train-only statistics, metrics, early stopping, determinism, device, grid) |
 Runtime: 1 CPU thread per process, deterministic torch flags, device and versions saved in every `metrics.json`.
 
@@ -219,7 +220,23 @@ T=16, 4 qubits, batch 64, lr 0.001, up to 300 epochs, patience 30, `simulator: f
 With the chain 0-1, 1-2, 2-3, slot k gets s_0*...*s_k: slot 0 only ever uses feature 0, and long products shrink towards 0 (worse at 8 qubits).
 With 1 layer any CNOT pattern gives products, never weighted sums. Order 2-3, 1-2, 0-1, 3-0 gives products of 2-3 values and lets every slot
 receive all features within 3 time steps (one extra CNOT, no extra parameter). Alternative: a trainable linear layer W after each circuit
-(replaces k and b, 142 params in total). Neither is implemented yet.
+(replaces k and b, 142 params in total). Both are implemented (`entangler: ring`, `gate_range: linear`); results in 6.10.
+
+### 6.10 Entanglement test, A (chain) against B (ring), lr 0.01 (2026-12-25); `results/runs_qlstm_design/`
+T=16, 4 qubits, 68 params each, batch 64, up to 300 epochs, patience 30, same starting weights per seed, validation only.
+| Model | Seeds 42 / 7 / 123 / 2024 / 99 | Accuracy | Macro-F1 | AUC |
+|---|---|---|---|---|
+| A (chain, = `improved`) | 77.5 / 75.7 / 86.5 / 86.6 / 68.7 | 79.0 +- 6.8 | 77.5 +- 7.4 | 0.960 |
+| B (ring) | 75.4 / 75.3 / 75.1 / 76.9 / 79.0 | 76.3 +- 1.5 | 75.3 +- 1.6 | 0.959 |
+| LSTM hidden 2 (82) | 86.7 / 78.7 / 76.2 / 86.6 / 80.2 | 81.7 +- 4.2 | 79.5 +- 5.8 | 0.968 |
+| LSTM hidden 4 (190) | 90.2 / 90.3 / 89.4 / 91.2 / 88.6 | 89.9 +- 0.9 | 89.5 +- 1.1 | 0.988 |
+- The ring did not help at 4 qubits: A is ahead on 4 of 5 seeds, but the 2.7-point difference is small against the seed spread. B is steadier. A stays the base design.
+- lr 0.01 against 0.001 for A: 79.0 against 76.6 on average, better on 4 of 5 seeds (seed 99 stopped at epoch 40, best epoch 10).
+- All runs stopped before epoch 170: more epochs are unlikely to help; training loss stays well above the LSTM's.
+- Diagnosis (scratch analysis, seeds 42, 7, 123, 2024): same training accuracy (79.9 / 79.8), validation 81.6 / 75.7, so B generalises worse to new people
+  (persons 15 and 25: -10 to -11 points; upstairs 70 -> 54, laying 94 -> 80). Accuracy lost when a feature is shuffled across recordings, features 0-3:
+  A 44/13/22/9, B 35/14/30/6. Hypothesis, not proven: in A slot 0 sees feature 0 (strongest) alone, in B every slot is a product. Test: reversed order without the link, and old chain with the link.
+- C and B + C (W layer) are not trained. If C is trained, it needs controls with the same W (142 params): no CNOTs, and tanh(a*x + b*h) instead of the circuit.
 
 ## 7. Compute notes
 - **Decision (2026-12-22): no GPU, everything runs on the laptop CPU.** The GPU figures below are kept for the record only.

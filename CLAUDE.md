@@ -24,20 +24,21 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - Data: split by person (validation people 1, 3, 15, 25, 27; test people are the official 9). Preprocessing order:
   per-channel z-score -> non-overlapping mean pooling (128 -> T) -> PCA to 4 features -> per-feature z-score,
   all fitted on training people only. Main setting T=16, 4 features.
-- Training: Adam, lr 1e-2 for the LSTM (better than 1e-3 in all 12 comparisons; QLSTM at 1e-2 still to run), weight decay 1e-4, batch 64, plain shuffling (no participant sampler), early stopping.
+- Training: Adam, lr 1e-2 for the LSTM (better than 1e-3 in all 12 comparisons; QLSTM also uses 1e-2), weight decay 1e-4, batch 64, plain shuffling (no participant sampler), early stopping.
 - Runtime: 1 CPU thread per process, deterministic flags, at most 4 parallel processes (4 physical cores).
 - Timings are only comparable on the same machine; record the device (saved in metrics.json).
 - Simulator: PennyLane `default.qubit` + backprop (Lightning was ~12x slower on CPU; Qiskit won't help training speed).
 
 ## Status
 - Done: data pipeline, classical LSTM grid (`results/runs_v2`, 5 seeds, 300 epochs, patience 30), majority baseline,
-  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 19 passing tests (`tests/test_basics.py`, `tests/test_qlstm.py`).
+  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 22 passing tests (`tests/test_basics.py`, `tests/test_qlstm.py`).
 - **LSTM baseline to use (lr 0.01, validation, 5 seeds; T=16/32/64):** F=H=4 89.9/91.0/89.1; F=H=6 95.4/93.5/93.4; F=H=8 95.3/96.2/95.0;
   hidden 2 at T=16 with F=4/6/8 (82/98/114 params, close to the QLSTM): 81.7/85.1/88.3. `results/runs_lstm_twins`.
 - Older LSTM grid (lr 0.001, always 4 features), T=16: hidden 4 (190 params) 88.9 +- 1.4;
   hidden 6 90.6; hidden 8 91.8; hidden 16 93.7. Majority class 18.4.
 - QLSTM `handout` (62 params) and `improved` (68 params) are implemented and tested (`configs/qlstm/`, settings there are
   provisional). `improved`, T=16, lr 0.001, 5 seeds: 76.6 +- 3.2 (LSTM hidden 2 gets 76.2 with the same settings).
+  At lr 0.01: A (`improved`) 79.0 +- 6.8, B (ring CNOTs) 76.3 +- 1.5, so A stays the base design (PROJECT_LOG 6.10).
   1-seed pilot (100 epochs, batch 256, lr 0.01): improved 82.0, handout 48.9.
 - `simulator: formula` = exact closed form of the 1-layer circuit, far faster than PennyLane (default stays `pennylane`);
   identical predictions on the 5 trained models.

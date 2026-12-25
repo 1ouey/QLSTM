@@ -5,18 +5,18 @@ Rules that apply to every step: discuss designs before training; validation only
 mean +- std over seeds; parameter counts next to every accuracy; no co-author lines in commits.
 
 ## A. Status at a glance
-| Area | State |
-|---|---|
-| Data pipeline (HAR, T = 16/32/64, PCA to n features, split by person) | done, tested |
-| Training/evaluation tooling, grid runner, aggregation, 19 tests | done |
-| Majority baseline | done: 18.4% |
-| Classical LSTM grid (T x hidden {4,6,8,16}, 4 features, 5 seeds) | done: main row hidden 4, T=16: 88.9 +- 1.4% (lr 0.001), 89.9 +- 0.9% (lr 0.01) |
-| LSTM twins for 6 and 8 qubits, and hidden 2 | done (PROJECT_LOG 5.4) |
-| QLSTM `handout` and `improved` (`configs/qlstm/`), `concat_linear` | implemented and tested; improved 76.6 +- 3.2% (5 seeds, lr 0.001); handout only in the 1-seed pilot (48.9%) |
-| Optional CUDA support | dropped (2026-12-22): everything runs on the laptop CPU |
-| QLSTM results, QRNN, classical-swap, ablations, barren plateau, noise | not started |
-| Final test evaluation | not started (deliberately) |
-| Report, technical documentation, slides, demo, packaging | not started (about half of the grade) |
+| Area                                                                  | State                                                                                                       |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Data pipeline (HAR, T = 16/32/64, PCA to n features, split by person) | done, tested                                                                                                |
+| Training/evaluation tooling, grid runner, aggregation, 22 tests       | done                                                                                                        |
+| Majority baseline                                                     | done: 18.4%                                                                                                 |
+| Classical LSTM grid (T x hidden {4,6,8,16}, 4 features, 5 seeds)      | done: main row hidden 4, T=16: 88.9 +- 1.4% (lr 0.001), 89.9 +- 0.9% (lr 0.01)                              |
+| LSTM twins for 6 and 8 qubits, and hidden 2                           | done (PROJECT_LOG 5.4)                                                                                      |
+| QLSTM `handout` and `improved` (`configs/qlstm/`), `concat_linear`    | implemented and tested; improved 76.6 +- 3.2% (5 seeds, lr 0.001); handout only in the 1-seed pilot (48.9%) |
+| Optional CUDA support                                                 | dropped (2026-12-22): everything runs on the laptop CPU                                                     |
+| QLSTM results, QRNN, classical-swap, ablations, barren plateau, noise | not started                                                                                                 |
+| Final test evaluation                                                 | not started (deliberately)                                                                                  |
+| Report, technical documentation, slides, demo, packaging              | not started (about half of the grade)                                                                       |
 
 ## A2. Current plan (2026-12-22, takes priority over sections B and C where they differ)
 **Models.** `improved` QLSTM is the main model. `handout` stays in the results and report as one reference row (4 qubits, T=16, 5 seeds) and is
@@ -26,14 +26,17 @@ not used in the ablations. Classical side: matching LSTMs; QRNN to do. `concat_l
 The old hidden 6 and 8 rows used 4 features, so they are not twins. No new hidden-16 runs (93.7% stays as a reference).
 
 **Settings.** Batch 64, Adam, weight decay 1e-4, up to 300 epochs, patience 30, seeds 42, 7, 123, 2024, 99, 1 circuit layer.
-LSTM: lr 0.01 (better in all 12 comparisons, 2026-12-25). QLSTM: 0.001 done; 0.01 to be run, then keep the better one on validation.
+LSTM: lr 0.01 (better in all 12 comparisons, 2026-12-25). QLSTM: 0.01 as well (79.0 against 76.6 at 0.001).
 
 **Order.** Each step is agreed with the user before it starts.
 1. [x] QLSTM `improved`, T=16, n=4, lr 0.001: 76.6 +- 3.2 (LSTM H4 88.9, LSTM H2 76.2, same settings)
 2. [x] Formula checked against PennyLane on the 5 trained models: identical predictions
 3. [x] LSTM twins (n = 4, 6, 8; T = 16, 32, 64) and hidden 2 (T=16), lr 0.001 and 0.01: PROJECT_LOG 5.4
-4. [ ] QLSTM `improved`, T=16, n=4, lr 0.01, 5 seeds. Compare with 89.9 (H4) and 81.7 (H2)
-5. [ ] Closing the gap (proposed): new CNOT order 2-3, 1-2, 0-1, 3-0, and a linear layer W after each circuit (PROJECT_LOG 6.9); then freeze one design
+4. [x] QLSTM `improved` (= A), T=16, n=4, lr 0.01: 79.0 +- 6.8 (LSTM H4 89.9, H2 81.7)
+5. [ ] Closing the gap at n=4, then freeze one design:
+   - [x] B, ring entanglement: 76.3 +- 1.5, did not help (PROJECT_LOG 6.10)
+   - [ ] trainable input scaling, arctan encoding, both (quantum-side options, 15 runs)
+   - [ ] optional: data re-uploading with 2 layers (needs a new fast simulator); C (W layer) with its two controls
 6. [ ] Frozen design at T = 32, 64 (n=4), then n = 6 and 8; plus the `handout` row (T=16, n=4)
 7. [ ] Ablation: `improved` minus one change at a time (T=16, n=4)
 8. [ ] QRNN, `concat_linear`, barren plateaus, noise study
