@@ -150,7 +150,8 @@ def test_formula_equals_pennylane():
     """Same seed -> same weights, outputs and gradients, for every variant we use."""
     variants = [("handout", {}), ("improved", {})] + [("improved", o) for o in (
         {"readout": "qubit0"}, {"rot_order": "ry_rz"}, {"memory_axis": "RY"}, {"gate_range": "fixed"},
-        {"init_std": 0.1}, {"encoding": "concat_linear", "memory_axis": "RY"})]
+        {"init_std": 0.1}, {"entangler": "ring"}, {"gate_range": "linear"},
+        {"entangler": "ring", "gate_range": "linear"}, {"encoding": "concat_linear", "memory_axis": "RY"})]
     for name, o in variants:
         res = []
         for sim in ("pennylane", "formula"):
@@ -165,14 +166,51 @@ def test_formula_equals_pennylane():
 
 def test_formula_equals_pennylane_6_and_8_qubits():
     from src.quantum.qlstm_cell import QLSTMClassifier
-    for n in (6, 8):
+    for n, ent in ((6, "chain"), (8, "chain"), (6, "ring"), (8, "ring")):
         out = []
         for sim in ("pennylane", "formula"):
             torch.manual_seed(0)
             m = QLSTMClassifier(n, n, n_qubits=n, encoding="paper", rot_order="rz_ry", memory_axis="RX",
-                                gate_range="learned", init_std=1.0, simulator=sim).double()
+                                gate_range="learned", init_std=1.0, entangler=ent, simulator=sim).double()
             out.append(m(data(n)))
         assert torch.allclose(*out, atol=1e-10)
+
+
+def features_reaching_slots(m, steps):
+    """Matrix (slot, feature): does h after `steps` time steps depend on that feature of the first step?"""
+    x = data()[:, :steps].clone().requires_grad_()
+    h, _ = run_cell(m.cell, x)
+    return torch.stack([torch.autograd.grad(h[:, k].sum(), x, retain_graph=True)[0][:, 0].abs().amax(0) > 1e-12
+                        for k in range(4)])
+
+
+def test_ring_spreads_every_feature():
+    chain, ring = make("improved"), make("improved", entangler="ring")
+    assert count_params(ring) == 68 and live_weights(ring) == [8, 8, 8, 8]
+    assert features_reaching_slots(chain, 5).equal(torch.ones(4, 4).tril().bool())   # slot k: features 0..k, forever
+    assert not features_reaching_slots(ring, 2).all()
+    assert features_reaching_slots(ring, 3).all()                                    # all features after 3 steps
+    assert features_reaching_slots(make("improved", gate_range="linear"), 1).sum() == 10  # W starts diagonal
+
+
+def test_linear_layer():
+    for ent in ("chain", "ring"):
+        a, m = make("improved", entangler=ent), make("improved", entangler=ent, gate_range="linear")
+        assert count_params(m) == 142
+        assert torch.allclose(a(data()), m(data()), atol=1e-6)      # same model before training
+        assert live_weights(m) == [8, 8, 8, 8]
+        for g in GATES:
+            assert (m.cell.mix[g].weight.grad.abs() > 1e-10).all()  # off-diagonal weights can learn
+        with torch.no_grad():
+            for g in GATES:
+                m.cell.mix[g].weight.add_(0.1)
+        assert features_reaching_slots(m, 1).all()                  # full W: every slot sees everything at once
+
+
+def test_ring_circuit_size():
+    o = dict(readout="all", rot_order="rz_ry", memory_axis="RX", entangler="ring")
+    s = circuit_stats(4, 1, "paper", **o)
+    assert s["num_gates"] == 20 and s["gate_types"]["CNOT"] == 4
 
 
 def test_formula_refuses_two_layers():
@@ -184,7 +222,8 @@ def test_formula_refuses_two_layers():
 
 
 def test_invalid_options_are_rejected():
-    for bad in ({"readout": "x"}, {"rot_order": "x"}, {"memory_axis": "x"}, {"gate_range": "x"}, {"simulator": "x"},
+    for bad in ({"readout": "x"}, {"rot_order": "x"}, {"memory_axis": "x"}, {"gate_range": "x"}, {"simulator": "x"}, {"entangler": "x"},
+                {"gate_range": "linear", "readout": "qubit0"},
                 {"encoding": "concat_linear"}):
         try:
             make("improved", **bad)

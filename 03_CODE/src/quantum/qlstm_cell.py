@@ -16,6 +16,10 @@ Options (each can be switched separately; "handout" -> "improved"):
     gate_range   "fixed"  -> "learned": i, f, o gates become sigmoid(k * VQC + b), one k and b per gate,
                                         starting at k = 3, b = 1 (forget gate) or 0 (input, output gates)
     init_std     0.1      -> 1.0      : spread of the initial circuit weights
+Design options tested on top of "improved":
+    entangler    "chain" -> "ring"    : closes the CNOT loop, so every slot ends up seeing every feature
+    gate_range   "learned" -> "linear": W * VQC + b after each of the four circuits (W is n x n) replaces k and b.
+                                        W starts diagonal with the same values, so the model starts equal to "learned"
 
 simulator="pennylane" (reference) or "formula" (exact closed form, 1 layer only, see formula.py).
 """
@@ -33,7 +37,7 @@ GATE_BIAS_INIT = {"i": 0.0, "f": 1.0, "o": 0.0}
 class QLSTMCell(nn.Module):
     def __init__(self, input_size, hidden_size, n_qubits=4, n_layers=1,
                  encoding="concat_linear", device="default.qubit", diff_method="backprop",
-                 readout="all", rot_order="ry_rz", memory_axis="RY", gate_range="fixed", init_std=0.1,
+                 readout="all", rot_order="ry_rz", memory_axis="RY", gate_range="fixed", init_std=0.1, entangler="chain",
                  simulator="pennylane"):
         super().__init__()
         self.hidden_size, self.encoding = hidden_size, encoding
@@ -44,10 +48,12 @@ class QLSTMCell(nn.Module):
             raise ValueError(f"unknown encoding {encoding!r}")
         elif readout != "all":
             raise ValueError("concat_linear needs readout='all'")
-        if gate_range not in ("fixed", "learned"):
+        if gate_range not in ("fixed", "learned", "linear"):
             raise ValueError(f"unknown gate_range {gate_range!r}")
+        if gate_range == "linear" and (encoding != "paper" or readout != "all"):
+            raise ValueError("gate_range='linear' needs encoding='paper' and readout='all'")
         self.gate_range = gate_range
-        options = dict(readout=readout, rot_order=rot_order, memory_axis=memory_axis)
+        options = dict(readout=readout, rot_order=rot_order, memory_axis=memory_axis, entangler=entangler)
         if simulator == "pennylane":
             def make():
                 return make_vqc_layer(n_qubits, n_layers, encoding, device, diff_method, init_std, **options)
@@ -62,13 +68,21 @@ class QLSTMCell(nn.Module):
         if gate_range == "learned":
             self.scale = nn.ParameterDict({g: nn.Parameter(torch.tensor(GATE_SCALE_INIT)) for g in "ifo"})
             self.bias = nn.ParameterDict({g: nn.Parameter(torch.tensor(b)) for g, b in GATE_BIAS_INIT.items()})
+        if gate_range == "linear":
+            # skip_init: no random numbers drawn, so the classifier starts the same as without W (same seed)
+            self.mix = nn.ModuleDict({g: nn.utils.skip_init(nn.Linear, n_qubits, hidden_size) for g in GATES})
+            with torch.no_grad():
+                for g in GATES:
+                    self.mix[g].weight.copy_(torch.eye(n_qubits) * (1.0 if g == "c" else GATE_SCALE_INIT))
+                    self.mix[g].bias.fill_(GATE_BIAS_INIT.get(g, 0.0))
         if encoding == "concat_linear":
             self.pre = nn.ModuleDict({g: nn.Linear(input_size + hidden_size, n_qubits) for g in GATES})
             self.post = nn.ModuleDict({g: nn.Linear(n_qubits, hidden_size) for g in GATES})
 
     def _gate(self, g, z):
         if self.encoding == "paper":
-            return self.vqc[g](z)
+            v = self.vqc[g](z)
+            return self.mix[g](v) if self.gate_range == "linear" else v
         return self.post[g](self.vqc[g](self.pre[g](z)))
 
     def _open(self, g, z):

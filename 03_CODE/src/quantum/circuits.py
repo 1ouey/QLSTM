@@ -4,6 +4,7 @@ Layout (n qubits, L layers):
     encoding : RY(angle_i) on qubit i   ("paper": RY(x_i) then RY(h_i), or RX(h_i) if memory_axis="RX")
     ansatz   : L x [ RY(w_li0), RZ(w_li1) on every qubit ; CNOT chain 0-1, 1-2, ... ]
                (RZ before RY if rot_order="rz_ry": an RZ only matters if a rotation follows it)
+    entangler: "chain" -> CNOTs 0-1, 1-2, ... (handout) ; "ring" -> ..., 1-2, 0-1 (reversed order), then last-0
     readout  : "all" -> <Z_i> on every qubit, n values in [-1, 1] ; "qubit0" -> <Z_0> only (handout)
 """
 import math
@@ -17,9 +18,21 @@ def n_input_angles(n_qubits: int, encoding: str) -> int:
     return 2 * n_qubits if encoding == "paper" else n_qubits
 
 
+def cnot_pairs(n_qubits: int, entangler: str) -> list:
+    """(control, target) pairs of one layer, in the order they are applied."""
+    chain = [(i, i + 1) for i in range(n_qubits - 1)]
+    if entangler == "chain":
+        return chain
+    if entangler == "ring":
+        if n_qubits < 3:
+            raise ValueError("entangler='ring' needs at least 3 qubits")
+        return chain[::-1] + [(n_qubits - 1, 0)]
+    raise ValueError(f"unknown entangler {entangler!r}")
+
+
 def build_circuit(n_qubits, n_layers, encoding="concat_linear",
                   device="default.qubit", diff_method="backprop",
-                  readout="all", rot_order="ry_rz", memory_axis="RY"):
+                  readout="all", rot_order="ry_rz", memory_axis="RY", entangler="chain"):
     """Return the QNode (inputs, weights) -> list of <Z_i>."""
     if readout not in ("all", "qubit0"):
         raise ValueError(f"unknown readout {readout!r}")
@@ -29,6 +42,7 @@ def build_circuit(n_qubits, n_layers, encoding="concat_linear",
         raise ValueError(f"unknown memory_axis {memory_axis!r}")
     if memory_axis == "RX" and encoding != "paper":
         raise ValueError("memory_axis='RX' needs the paper encoding (h is not encoded separately otherwise)")
+    pairs = cnot_pairs(n_qubits, entangler)
     measured = range(n_qubits) if readout == "all" else (0,)
     memory_gate = {"RY": qml.RY, "RX": qml.RX}[memory_axis]
     dev = qml.device(device, wires=n_qubits)
@@ -47,8 +61,8 @@ def build_circuit(n_qubits, n_layers, encoding="concat_linear",
                 qml.RY(weights[layer, i, 0], wires=i)
                 if rot_order == "ry_rz":
                     qml.RZ(weights[layer, i, 1], wires=i)
-            for i in range(n_qubits - 1):
-                qml.CNOT(wires=[i, i + 1])
+            for pair in pairs:
+                qml.CNOT(wires=pair)
         return [qml.expval(qml.PauliZ(i)) for i in measured]
 
     return circuit

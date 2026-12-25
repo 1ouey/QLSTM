@@ -5,6 +5,9 @@ Before the CNOT chain every qubit is independent, with a known Bloch vector. The
 
     <Z_k> = s_0 * s_1 * ... * s_k
 
+With entangler="ring" (reversed chain, then last-0) the products are s_{k-1} * s_k for k >= 1 and
+s_0 * s_{n-2} * s_{n-1} for k = 0.
+
 Valid only for 1 layer, no noise. tests/test_qlstm.py checks outputs and gradients against PennyLane.
 """
 import torch
@@ -15,12 +18,12 @@ class FormulaVQC(nn.Module):
     """Drop-in replacement for circuits.make_vqc_layer: same weights, same initialisation, same output."""
 
     def __init__(self, n_qubits, n_layers, encoding="concat_linear", init_std=0.1,
-                 readout="all", rot_order="ry_rz", memory_axis="RY"):
+                 readout="all", rot_order="ry_rz", memory_axis="RY", entangler="chain"):
         super().__init__()
         if n_layers != 1:
             raise ValueError("simulator='formula' is only exact for n_layers=1; use 'pennylane'")
         self.n_qubits, self.encoding, self.readout = n_qubits, encoding, readout
-        self.rot_order, self.memory_axis = rot_order, memory_axis
+        self.rot_order, self.memory_axis, self.entangler = rot_order, memory_axis, entangler
         self.weights = nn.Parameter(nn.init.normal_(torch.empty(n_layers, n_qubits, 2), std=init_std))
 
     def forward(self, inputs):
@@ -38,4 +41,8 @@ class FormulaVQC(nn.Module):
         if self.rot_order == "rz_ry":                        # an RZ after the RY cannot change <Z>
             bx = bx * torch.cos(rz) - by * torch.sin(rz)
         s = bz * torch.cos(ry) - bx * torch.sin(ry)
-        return s[..., :1] if self.readout == "qubit0" else s.cumprod(-1)
+        if self.entangler == "chain":
+            out = s.cumprod(-1)
+        else:
+            out = torch.cat([s[..., :1] * s[..., -2:-1] * s[..., -1:], s[..., :-1] * s[..., 1:]], -1)
+        return out[..., :1] if self.readout == "qubit0" else out

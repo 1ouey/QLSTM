@@ -2,7 +2,7 @@
 from ..classical.lstm import SmallLSTM
 from ..quantum.qlstm_cell import QLSTMClassifier
 
-CIRCUIT_OPTIONS = ("readout", "rot_order", "memory_axis")
+CIRCUIT_OPTIONS = ("readout", "rot_order", "memory_axis", "entangler")
 CELL_OPTIONS = CIRCUIT_OPTIONS + ("gate_range", "init_std", "simulator")
 
 
