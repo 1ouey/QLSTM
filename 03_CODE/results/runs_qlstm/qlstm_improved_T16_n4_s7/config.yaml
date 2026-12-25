@@ -1,0 +1,37 @@
+# Improved QLSTM, main comparison; data/train settings identical to configs/grid/lstm_T16_h4.yaml
+experiment: qlstm_improved_T16_n4
+seed: 42
+evaluate_test: false
+runtime:
+  threads: 1
+  deterministic: true
+  device: cpu
+data:
+  name: har
+  root: ../UCI HAR Dataset
+  n_steps: 16
+  n_features: 4
+  use_pca: true
+  val_size: 0.2
+  split_seed: 42
+model:
+  type: qlstm
+  hidden_size: 4
+  n_qubits: 4
+  n_layers: 1
+  encoding: paper
+  readout: all
+  rot_order: rz_ry
+  memory_axis: RX
+  gate_range: learned
+  init_std: 1.0
+  simulator: formula
+train:
+  epochs: 300
+  patience: 30
+  batch_size: 64
+  lr: 0.001
+  weight_decay: 0.0001
+  sampler: none
+  max_train_samples: null
+output_dir: results/runs_qlstm

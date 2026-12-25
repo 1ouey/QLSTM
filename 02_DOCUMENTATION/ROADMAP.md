@@ -1,6 +1,6 @@
 # Roadmap: what is done, what is next
 
-Written 2026-12-20. Details and numbers behind the "done" items are in `PROJECT_LOG.md`.
+Written 2026-12-20, updated 2026-12-25. Details and numbers behind the "done" items are in `PROJECT_LOG.md`.
 Rules that apply to every step: discuss designs before training; validation only during development; test set once at the end;
 mean +- std over seeds; parameter counts next to every accuracy; no co-author lines in commits.
 
@@ -8,19 +8,43 @@ mean +- std over seeds; parameter counts next to every accuracy; no co-author li
 | Area | State |
 |---|---|
 | Data pipeline (HAR, T = 16/32/64, PCA to n features, split by person) | done, tested |
-| Training/evaluation tooling, grid runner, aggregation, 9 tests | done |
+| Training/evaluation tooling, grid runner, aggregation, 19 tests | done |
 | Majority baseline | done: 18.4% |
-| Classical LSTM grid (T x hidden {4,6,8,16}, 4 features, 5 seeds) | done: main row hidden 4, T=16: 88.9 +- 1.4% |
-| QLSTM code (`paper`, `concat_linear`) | written, **untrained**, known design issues (PROJECT_LOG 6.2) |
-| Optional CUDA support | in repo; the fix that makes it work is on the second PC and **not yet pushed** |
+| Classical LSTM grid (T x hidden {4,6,8,16}, 4 features, 5 seeds) | done: main row hidden 4, T=16: 88.9 +- 1.4% (lr 0.001), 89.9 +- 0.9% (lr 0.01) |
+| LSTM twins for 6 and 8 qubits, and hidden 2 | done (PROJECT_LOG 5.4) |
+| QLSTM `handout` and `improved` (`configs/qlstm/`), `concat_linear` | implemented and tested; improved 76.6 +- 3.2% (5 seeds, lr 0.001); handout only in the 1-seed pilot (48.9%) |
+| Optional CUDA support | dropped (2026-12-22): everything runs on the laptop CPU |
 | QLSTM results, QRNN, classical-swap, ablations, barren plateau, noise | not started |
 | Final test evaluation | not started (deliberately) |
 | Report, technical documentation, slides, demo, packaging | not started (about half of the grade) |
 
+## A2. Current plan (2026-12-22, takes priority over sections B and C where they differ)
+**Models.** `improved` QLSTM is the main model. `handout` stays in the results and report as one reference row (4 qubits, T=16, 5 seeds) and is
+not used in the ablations. Classical side: matching LSTMs; QRNN to do. `concat_linear` is an extra.
+
+**Matching rule.** features = hidden = qubits = n. LSTM twins: n in {4, 6, 8} x T in {16, 32, 64} (190 / 378 / 630 params).
+The old hidden 6 and 8 rows used 4 features, so they are not twins. No new hidden-16 runs (93.7% stays as a reference).
+
+**Settings.** Batch 64, Adam, weight decay 1e-4, up to 300 epochs, patience 30, seeds 42, 7, 123, 2024, 99, 1 circuit layer.
+LSTM: lr 0.01 (better in all 12 comparisons, 2026-12-25). QLSTM: 0.001 done; 0.01 to be run, then keep the better one on validation.
+
+**Order.** Each step is agreed with the user before it starts.
+1. [x] QLSTM `improved`, T=16, n=4, lr 0.001: 76.6 +- 3.2 (LSTM H4 88.9, LSTM H2 76.2, same settings)
+2. [x] Formula checked against PennyLane on the 5 trained models: identical predictions
+3. [x] LSTM twins (n = 4, 6, 8; T = 16, 32, 64) and hidden 2 (T=16), lr 0.001 and 0.01: PROJECT_LOG 5.4
+4. [ ] QLSTM `improved`, T=16, n=4, lr 0.01, 5 seeds. Compare with 89.9 (H4) and 81.7 (H2)
+5. [ ] Closing the gap (proposed): new CNOT order 2-3, 1-2, 0-1, 3-0, and a linear layer W after each circuit (PROJECT_LOG 6.9); then freeze one design
+6. [ ] Frozen design at T = 32, 64 (n=4), then n = 6 and 8; plus the `handout` row (T=16, n=4)
+7. [ ] Ablation: `improved` minus one change at a time (T=16, n=4)
+8. [ ] QRNN, `concat_linear`, barren plateaus, noise study
+9. [ ] Final test evaluation, once, all models frozen
+
 ## B. Near future: the QLSTM ladder and its fair comparisons
 All at T = 16, 4 PCA features, hidden 4, 4 qubits, 1 layer unless stated.
 
-**Step 1. Implement the ladder (no training yet), with tests**
+**Step 1. Implement the QLSTM versions (no training yet), with tests** (done 2026-12-22)
+Decision 2026-12-22: the ladder below is replaced by three models: `handout` (= S0, 62 params), `improved` (68 params, PROJECT_LOG 6.5) and
+`concat_linear` (286 params), plus an ablation removing one change at a time from `improved`. Table kept for history:
 | Rung | Model | Notes |
 |---|---|---|
 | S0 | literal handout skeleton (read qubit 0 only, scalar gates) + minimal additions to make it trainable (autograd, `c0` vector of zeros, linear head) | tests: gate = `sigmoid(cos(x0+h0+theta00))`; 7 of 8 weights per gate have zero gradient; hidden elements stay identical |
@@ -41,7 +65,7 @@ epoch cap and patience (patience 30 used for the LSTM), device. Any change of ba
 (a few minutes) so both sides are trained alike.
 
 **Step 4. MVP result**
-QLSTM `paper` 4 qubits (S0 to S3) vs LSTM hidden 4 (88.9 +- 1.4%), 5 seeds, validation only. Also the parameter-matched comparison: `paper` with 5 layers (190 params).
+QLSTM 4 qubits (`handout`, `improved`, `concat_linear`) vs LSTM hidden 4 (88.9 +- 1.4%), 5 seeds, validation only. Also the parameter-matched comparison: `paper` with 5 layers (190 params).
 This is the first moment we learn whether the QLSTM learns at all; look at it before launching larger grids. Expectation (hypothesis): the 62-parameter `paper`
 model lands below LSTM hidden 4.
 
@@ -89,9 +113,9 @@ Cell cost reference: PROJECT_LOG section 7.
 - Using a custom simulator must be disclosed and validated; the handout's tools are PennyLane/Qiskit.
 
 ## F. Open decisions
-1. Is the gate-scale fix (S2) part of the main comparison or a labelled extra? (suggested: extra, handout-faithful rows stay main)
+1. (Closed 2026-12-22) The gate-range fix is part of the `improved` model, labelled as our modification and reported next to `handout`.
 2. Seeds: 5 for 4-qubit rows; 3 or 5 for 6 and 8 qubits.
 3. Batch size (64 as in the baseline vs 256 for speed) and learning rate; if changed, rerun the affected LSTM twins.
 4. Epoch cap for the QLSTM (set from how the 4-qubit runs behave).
-5. Which device for which rows; training times in the report come from one fixed device (handout metric is seconds per epoch).
-6. Push the CUDA fix from the second PC (with a parity test) so the repo and that machine agree.
+5. (Closed 2026-12-22) Device: laptop CPU (i5-1135G7) for all rows; training times (seconds per epoch) all come from it.
+6. (Closed 2026-12-22) No GPU: the CUDA fix is not needed.

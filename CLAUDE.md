@@ -9,12 +9,12 @@ Code lives in `03_CODE/` (see its README). Folder layout `01_REPORT ... 07_EXTRA
 `02_DOCUMENTATION/ROADMAP.md` (step-by-step plan, ablation grids A-D, open decisions, deliverables). Read these first;
 update them when results or decisions change. Key extra findings: each literal-skeleton gate equals
 `sigmoid(cos(x0 + h0 + theta00))` (only qubit 0 matters, 7 of 8 weights dead); at 1 circuit layer the RZ weights have exactly
-zero gradient (RZ matters from 2 layers); in the `paper` encoding features = hidden = qubits is forced by the skeleton, so the
-handout's qubit ablation (4/6/8) needs PCA to n features, hidden n, and LSTM twins with F = H = n. The CUDA fix for `circuits.py`
-was made on the second PC and may not be pushed yet (check `git log` before redoing it).
+zero gradient (with more layers the last RZ layer stays dead; putting RZ before RY fixes it); in the `paper` encoding features = hidden = qubits is forced by the skeleton, so the
+handout's qubit ablation (4/6/8) needs PCA to n features, hidden n, and LSTM twins with F = H = n.
+No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-22; ignore the CUDA code path.
 
 ## How the user wants to work
-- Discuss the architecture/plan first; **do not train anything until the user says so**.
+- Discuss the architecture/plan first; **do not train anything until the user says so**. Agree each step before doing it.
 - Never add a co-author or Claude attribution line to commits or PRs. Commit/push only when asked.
 - Follow the PDF skeleton first, then add our own modifications as clearly labelled steps.
 - Test set is used ONCE at the end for all frozen models (`evaluate_test: true`); develop on validation only.
@@ -24,30 +24,36 @@ was made on the second PC and may not be pushed yet (check `git log` before redo
 - Data: split by person (validation people 1, 3, 15, 25, 27; test people are the official 9). Preprocessing order:
   per-channel z-score -> non-overlapping mean pooling (128 -> T) -> PCA to 4 features -> per-feature z-score,
   all fitted on training people only. Main setting T=16, 4 features.
-- Training: Adam, lr 1e-3, weight decay 1e-4, batch 64, plain shuffling (no participant sampler), early stopping.
+- Training: Adam, lr 1e-2 for the LSTM (better than 1e-3 in all 12 comparisons; QLSTM at 1e-2 still to run), weight decay 1e-4, batch 64, plain shuffling (no participant sampler), early stopping.
 - Runtime: 1 CPU thread per process, deterministic flags, at most 4 parallel processes (4 physical cores).
 - Timings are only comparable on the same machine; record the device (saved in metrics.json).
 - Simulator: PennyLane `default.qubit` + backprop (Lightning was ~12x slower on CPU; Qiskit won't help training speed).
 
 ## Status
 - Done: data pipeline, classical LSTM grid (`results/runs_v2`, 5 seeds, 300 epochs, patience 30), majority baseline,
-  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 9 passing tests (`python 03_CODE/tests/test_basics.py`).
-- Frozen classical baseline (validation accuracy, mean +- std over 5 seeds), T=16: hidden 4 (190 params) 88.9 +- 1.4;
-  hidden 6 90.6; hidden 8 91.8; hidden 16 93.7. Majority class 18.4. Longer T did not help (mostly under-training earlier).
-- QLSTM code exists (`src/quantum/`) but is UNTRAINED. Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;
+  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 19 passing tests (`tests/test_basics.py`, `tests/test_qlstm.py`).
+- **LSTM baseline to use (lr 0.01, validation, 5 seeds; T=16/32/64):** F=H=4 89.9/91.0/89.1; F=H=6 95.4/93.5/93.4; F=H=8 95.3/96.2/95.0;
+  hidden 2 at T=16 with F=4/6/8 (82/98/114 params, close to the QLSTM): 81.7/85.1/88.3. `results/runs_lstm_twins`.
+- Older LSTM grid (lr 0.001, always 4 features), T=16: hidden 4 (190 params) 88.9 +- 1.4;
+  hidden 6 90.6; hidden 8 91.8; hidden 16 93.7. Majority class 18.4.
+- QLSTM `handout` (62 params) and `improved` (68 params) are implemented and tested (`configs/qlstm/`, settings there are
+  provisional). `improved`, T=16, lr 0.001, 5 seeds: 76.6 +- 3.2 (LSTM hidden 2 gets 76.2 with the same settings).
+  1-seed pilot (100 epochs, batch 256, lr 0.01): improved 82.0, handout 48.9.
+- `simulator: formula` = exact closed form of the 1-layer circuit, far faster than PennyLane (default stays `pennylane`);
+  identical predictions on the 5 trained models.
+- **Current plan and next steps: ROADMAP section A2.** Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;
   `concat_linear` 4q/1 layer = 286 params (only 32 quantum).
 
-## Known issues / planned next steps (QLSTM "ladder")
-- Literal PDF skeleton reads only qubit 0 -> scalar gates broadcast over the hidden vector, so the hidden state collapses
-  to identical values (effective hidden size 1). Plan: S0 literal skeleton (add `readout: qubit0|all` option + a test that
-  shows the collapse) -> S1 vector gates (all-qubit readout, what `paper` does now) -> S2 gate scale `sigmoid(k*<Z>)`
-  (gates are otherwise limited to 0.27-0.73) -> S3 `concat_linear` -> S4 more layers/qubits (4/6/8, features = hidden = qubits).
-- Need LSTM twins with features = hidden = 6 and 8 (not in the current grid), a classical-swap control, and a QRNN baseline.
-- Timing: batch 256 is ~4x faster per epoch than batch 64 on CPU (overhead-dominated); benchmark GPU with
-  `scripts/benchmark_device.py` before relying on it. Use the same batch size for LSTM twins.
+## Known issues / planned next steps
+- Agreed models (2026-12-22, replaces the S0-S4 ladder): 1) `handout` = literal skeleton; 2) `improved` = five changes, each a config
+  option: `readout: all`, `rot_order: rz_ry`, `memory_axis: RX`, `gate_range: learned` (sigmoid(k*<Z>+b)), `init_std: 1.0`;
+  3) `concat_linear` (286 params, only 32 quantum). Ablation: `improved` minus one change at a time.
+- Still needed: QRNN baseline and a classical-swap control.
+- Timing: batch 256 is ~4x faster per epoch than batch 64 on CPU (overhead-dominated). Use the same batch size for LSTM twins.
 - Later: barren-plateau analysis, simulated noise, IMDB-64, 5 seeds for main rows, final test evaluation, report (15-20 p),
   technical doc (8-12 p), slides, demo video, `.rar` packaging.
 
-## Setup on a new machine
-Dataset is git-ignored: put `UCI HAR Dataset/` in the project root (link in `05_DATASETS/dataset_links.md`).
-`cd 03_CODE`, create a venv, `pip install -r requirements.txt` (CUDA torch build separately if using a GPU), run the tests.
+## Setup
+On this laptop the venv is one level above the project: `/home/louey/Desktop/python/.venv/bin/python` (exact pinned versions installed).
+On a new machine: Dataset is git-ignored: put `UCI HAR Dataset/` in the project root (link in `05_DATASETS/dataset_links.md`).
+`cd 03_CODE`, create a venv, `pip install -r requirements.txt`, run the tests.

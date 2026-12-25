@@ -55,6 +55,10 @@ Scope decision: everything in the handout except the IBM hardware run.
 | `src/analysis/aggregate.py` | mean +- std tables over seeds |
 | `scripts/make_grid.py`, `run_grid.py`, `run_experiment.py` | config generation, parallel runner (<=4 processes, 1 thread each), single run |
 | `scripts/benchmark_device.py`, `src/utils.py` | CPU/CUDA timing and device handling |
+| `configs/qlstm/` | `handout` and `improved` QLSTM (training settings provisional) |
+| `configs/lstm_twins/`, `scripts/make_lstm_twins.py` | matched LSTM grid; run with `run_grid.py --dir lstm_twins` |
+| `src/quantum/formula.py` | exact closed form of the 1-layer circuit (optional) |
+| `tests/test_qlstm.py` | 10 tests (handout equivalence, its weaknesses, the fixes, each fix removed, formula = PennyLane) |
 | `tests/test_basics.py` | 9 tests (preprocessing order and train-only statistics, metrics, early stopping, determinism, device, grid) |
 Runtime: 1 CPU thread per process, deterministic torch flags, device and versions saved in every `metrics.json`.
 
@@ -91,7 +95,7 @@ T64 h4 78.9 -> 80.6, T64 h16 89.0 -> 93.0; configs with hidden >= 8 changed litt
 
 ### 5.3 What the baseline shows
 - Capacity helps most between hidden 4 and 6 at T=16 (88.9 -> 90.6 -> 91.8 -> 93.7). Seed spread is largest for the small models.
-- Sequence length: for hidden >= 8 T makes little difference; hidden 4 and 6 are worse at T=64. T=16 is also cheapest for the QLSTM
+- (All at lr 0.001; see 5.4 for the correction.) Sequence length: for hidden >= 8 T makes little difference; hidden 4 and 6 are worse at T=64. T=16 is also cheapest for the QLSTM
   (cost grows linearly with T). Why small models suffer at T=64 is untested (hypotheses: noisier averaged inputs, harder optimisation).
 - Per-class recall, main row T16 h4 (rerun, mean over 5 seeds; walk/up/down/sit/stand/lay): 0.95 / 0.82 / 0.77 / 0.95 / 0.88 / 0.94.
   Main confusions (counts summed over 5 seeds): standing->sitting 195, downstairs->upstairs 203, upstairs->walking 166, laying->sitting 62.
@@ -100,7 +104,32 @@ T64 h4 78.9 -> 80.6, T64 h16 89.0 -> 93.0; configs with hidden >= 8 changed litt
 - Whether PCA limits accuracy is untested. Evidence: all models at a given T share the same 4 features yet reach 93% with enough capacity, so
   the information is present; an early (old preprocessing order, single seed) run without PCA reached ~91% at hidden 4, but it is not reliable.
 
-## 6. QLSTM implementation and analysis (code verified; **no QLSTM has been trained**)
+### 5.4 LSTM twins and learning rate (2026-12-25): 105 runs, `03_CODE/results/runs_lstm_twins/`, configs `configs/lstm_twins/`
+Same protocol as 5.2 (batch 64, up to 300 epochs, patience 30, 5 seeds, validation only); new: features = hidden = n, hidden 2, lr 0.01.
+F4 H4 at lr 0.001 is the 5.2 row. Accuracy in %, mean +- std (population std) over 5 seeds.
+
+| LSTM | Params | T | lr 0.001 | lr 0.01 | Macro-F1 (0.01) | AUC (0.01) |
+|---|---|---|---|---|---|---|
+| F4 H4 | 190 | 16 | 88.9 +- 1.4 | **89.9 +- 0.9** | 89.5 | 0.988 |
+| F4 H4 | 190 | 32 | 87.6 +- 3.5 | **91.0 +- 1.2** | 90.7 | 0.989 |
+| F4 H4 | 190 | 64 | 80.6 +- 2.6 | **89.1 +- 2.1** | 89.0 | 0.985 |
+| F6 H6 | 378 | 16 | 93.8 +- 1.5 | **95.4 +- 0.5** | 95.3 | 0.996 |
+| F6 H6 | 378 | 32 | 91.7 +- 1.1 | **93.5 +- 1.6** | 93.4 | 0.993 |
+| F6 H6 | 378 | 64 | 91.0 +- 2.1 | **93.4 +- 1.7** | 93.3 | 0.992 |
+| F8 H8 | 630 | 16 | 93.2 +- 0.9 | **95.3 +- 1.2** | 95.1 | 0.996 |
+| F8 H8 | 630 | 32 | 93.3 +- 1.1 | **96.2 +- 1.7** | 96.2 | 0.997 |
+| F8 H8 | 630 | 64 | 93.7 +- 1.8 | **95.0 +- 1.5** | 95.0 | 0.995 |
+| F4 H2 | 82 | 16 | 76.2 +- 5.6 | **81.7 +- 4.2** | 79.5 | 0.968 |
+| F6 H2 | 98 | 16 | 84.8 +- 3.8 | **85.1 +- 1.8** | 84.1 | 0.978 |
+| F8 H2 | 114 | 16 | 82.2 +- 8.6 | **88.3 +- 3.1** | 87.6 | 0.982 |
+
+- lr 0.01 has the higher mean in all 12 comparisons and needs fewer epochs, so it is the LSTM setting from now on.
+- Correction to 5.3: the weak T=64 result of hidden 4 was mostly the learning rate (80.6 -> 89.1).
+- More PCA features help even at hidden 2 (81.7 -> 85.1 -> 88.3), so gains from 4 to 8 qubits cannot be credited to the qubits alone.
+- Why two baselines: hidden = n matches the QLSTM's memory size, hidden 2 roughly matches its parameter count (68 / 96 / 124).
+  Equal counts are not equal capacity: at n=4 the LSTM has 128 input/memory weights in its gates, the QLSTM none (angles only).
+
+## 6. QLSTM implementation and analysis (code verified; trained so far: pilot 6.6 and 5-seed runs 6.8)
 Cell: gates `i, f, o = sigmoid(VQC(...))`, `c~ = tanh(VQC(...))`, `c_t = f*c_{t-1} + i*c~`, `h_t = o*tanh(c_t)`, linear head on last `h`.
 Circuit: RY encoding, then L layers of (RY, RZ on every qubit; CNOT chain 0-1, 1-2, ...), readout <Z> on every qubit (our choice, see 6.2).
 Simulator: PennyLane `default.qubit`, backprop. Weights initialised N(0, 0.1^2).
@@ -129,7 +158,8 @@ The 5-layer `paper` model has exactly 190 parameters, equal to LSTM hidden 4. Ot
    `sigmoid(cos(x_t[0] + h_prev[0] + theta[0,0]))`. Only 1 of 8 weights per gate has a non-zero gradient; only feature 0 and hidden element 0 are used.
    Consequence: the qubit ablation of the literal skeleton is trivial (qubits beyond the first never matter).
 3. With all-qubit readout (our `paper`/S1), output k equals `prod_{i<=k} cos(x_i + h_i + theta_i0)` (matches the circuit to 1e-16). At **1 layer the
-   16 RZ weights (of 32) have exactly zero gradient**; RZ becomes useful from 2 layers (the second layer follows the CNOTs). Same for `concat_linear` at 1 layer.
+   16 RZ weights (of 32) have exactly zero gradient**; with 2 layers the first RZ layer becomes useful but
+   the last one stays dead (12 of 16 weights live), because no rotation follows it. Same for `concat_linear` at 1 layer.
 4. `sigmoid(<Z>)` limits gates to [0.27, 0.73] when no classical layer follows the circuit, so the forget gate cannot retain memory
    (0.73^16 ~ 0.006). Planned fix: `sigmoid(k * <Z>)`.
 5. `RY(x)` then `RY(h)` on one qubit is `RY(x+h)`: in `paper` mode the circuit cannot tell input from memory.
@@ -138,9 +168,61 @@ The 5-layer `paper` model has exactly 190 parameters, equal to LSTM hidden 4. Ot
 (common in QLSTM implementations; the original paper's exact structure should be re-checked before writing the report), features = hidden = qubits in the grid.
 
 ### 6.4 Only smoke-tested
-One epoch of the 4-qubit `concat_linear` model (old preprocessing): 23% validation accuracy, ~34 s/epoch. No QLSTM result exists yet.
+One epoch of the 4-qubit `concat_linear` model (old preprocessing): 23% validation accuracy, ~34 s/epoch. Superseded by the pilot (6.6).
+
+### 6.5 Handout and improved versions (2026-12-22, tested)
+`handout` reproduces listing 6 (62 params with the linear head). `improved` (68 params) makes five changes, each a separate config option:
+| Option | Handout | Improved | Weakness removed (tested) |
+|---|---|---|---|
+| `readout` | qubit0 | all | identical memory slots |
+| `rot_order` | ry_rz | rz_ry | dead RZ weights (4 of 8 live -> 8 of 8, with all-qubit readout) |
+| `memory_axis` | RY | RX | circuit sees only x + h |
+| `gate_range` | fixed | learned | gates limited to 0.27-0.73; now sigmoid(k*<Z>+b), start k=3, b=1 (forget) or 0 (input, output); 6 params |
+| `init_std` | 0.1 | 1.0 | RZ gradients ~50x weaker at 0.1 (scratch check: rms 0.0016 vs 0.089, RZ-RY order) |
+Overall 8 of 8 weights per gate are live (1 of 8 in the handout) and all 4 features are used. Same circuit size: depth 7, 19 gates.
+Effect on accuracy: see the pilot (6.6).
+
+### 6.6 Pilot (2026-12-22): 100 epochs, batch 256, no early stopping, 1 seed (42), T=16, validation only; `03_CODE/results/pilot/`
+| Model | Params | lr | Accuracy | Macro-F1 | AUC | Best epoch |
+|---|---|---|---|---|---|---|
+| handout | 62 | 0.001 | 42.8 | 0.302 | 0.818 | 100 |
+| handout | 62 | 0.01 | 48.9 | 0.379 | 0.840 | 99 |
+| improved | 68 | 0.001 | 69.8 | 0.683 | 0.927 | 100 |
+| improved | 68 | 0.01 | **82.0** | 0.806 | 0.970 | 98 |
+- First evidence that the QLSTM learns. The five changes add about 33 points at lr 0.01 (one seed: indicative only).
+- Recall at lr 0.01 (walk/up/down/sit/stand/lay): handout 0.33/0/0/0.53/0.88/1.00; improved 0.83/0.72/0.56/0.88/0.88/0.98.
+- lr 0.01 beats 0.001 for both models. Best epochs of 98-100 mean 100 epochs is too short.
+- Not comparable yet with the LSTM's 88.9 (trained with batch 64, lr 0.001). Pilot times (37-42 min per run) are not usable: 4 parallel runs, busy laptop.
+
+### 6.7 Closed form of the 1-layer circuit (verified against PennyLane)
+Before the CNOT chain the qubits are independent; the chain turns Z_k into Z_0...Z_k, so `<Z_k> = s_0 * ... * s_k` with s_i the single-qubit
+expectation before the chain. `src/quantum/formula.py` (option `simulator: formula`, default `pennylane`) gives the same outputs and gradients for all
+our variants at 4 qubits and the same outputs at 6 and 8 (tests). One circuit call with weight gradients, batch 256 (scratch benchmark during the pilot):
+4q 21.7 -> 0.81 ms, 6q 41.7 -> 0.79 ms, 8q 144 -> 0.81 ms. Full training: see 6.8.
+Valid only for 1 layer without noise. Consequences for the report: disclose it; 1-layer models are cheap to compute classically, so no quantum advantage
+can be claimed; give PennyLane training times, label formula times separately.
+
+### 6.8 Improved QLSTM, 5 seeds, same settings as the LSTM of 5.2 (2026-12-22); `03_CODE/results/runs_qlstm/`
+T=16, 4 qubits, batch 64, lr 0.001, up to 300 epochs, patience 30, `simulator: formula`, validation only.
+| Model | Params | Accuracy | Macro-F1 | AUC |
+|---|---|---|---|---|
+| QLSTM improved | 68 | 76.6 +- 3.2 | 74.9 +- 3.4 | 0.955 |
+| LSTM F4 H2 | 82 | 76.2 +- 5.6 | 72.7 +- 6.5 | 0.958 |
+| LSTM F4 H4 | 190 | 88.9 +- 1.4 | 88.4 +- 1.6 | 0.985 |
+- Per seed (42, 7, 123, 2024, 99): 73.7, 74.5, 78.3, 82.1, 74.2. Best epochs 118, 273, 296, 300, 296: 4 of 5 at the cap, so probably under-trained.
+- Similar accuracy to the LSTM of similar size; about 12 points below the LSTM with the same hidden size.
+- Recall (walk/up/down/sit/stand/lay): 0.78/0.60/0.45/0.89/0.87/0.91; downstairs is the weakest class.
+- About 2.8 s/epoch with the formula (4 parallel runs) against ~42 s with PennyLane (single run, section 7).
+- PennyLane check: the 5 trained models evaluated with `pennylane` and `formula` give identical predictions (0 of 1,801 differ, probabilities within 1.3e-6).
+
+### 6.9 What each memory slot sees (verified for the CNOT patterns; the link to accuracy is a hypothesis)
+With the chain 0-1, 1-2, 2-3, slot k gets s_0*...*s_k: slot 0 only ever uses feature 0, and long products shrink towards 0 (worse at 8 qubits).
+With 1 layer any CNOT pattern gives products, never weighted sums. Order 2-3, 1-2, 0-1, 3-0 gives products of 2-3 values and lets every slot
+receive all features within 3 time steps (one extra CNOT, no extra parameter). Alternative: a trainable linear layer W after each circuit
+(replaces k and b, 142 params in total). Neither is implemented yet.
 
 ## 7. Compute notes
+- **Decision (2026-12-22): no GPU, everything runs on the laptop CPU.** The GPU figures below are kept for the record only.
 - Laptop (i5-1135G7, 4 cores), 1 thread, QLSTM `paper` 4 qubits, T=16 (verified): batch 64 ~0.49 s/batch (~42 s/epoch); batch 256 ~0.53 s/batch (~11.5 s/epoch).
   PennyLane `lightning.qubit` was ~12x slower here (tiny circuits are overhead-bound). Qiskit Aer would not speed up training (reasons: per-operation overhead, no autograd).
 - Second PC with an RTX 3060 Ti (**reported**, seconds per full epoch, CPU vs CUDA, 1 thread): `paper` 4q b64 57.7 / 93.4, b256 18.3 / 25.0, b1024 8.1 / 6.3;
