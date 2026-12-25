@@ -12,7 +12,7 @@ mean +- std over seeds; parameter counts next to every accuracy; no co-author li
 | Majority baseline                                                     | done: 18.4%                                                                                                 |
 | Classical LSTM grid (T x hidden {4,6,8,16}, 4 features, 5 seeds)      | done: main row hidden 4, T=16: 88.9 +- 1.4% (lr 0.001), 89.9 +- 0.9% (lr 0.01)                              |
 | LSTM twins for 6 and 8 qubits, and hidden 2                           | done (PROJECT_LOG 5.4)                                                                                      |
-| QLSTM `handout` and `improved` (`configs/qlstm/`), `concat_linear`    | implemented and tested; final design RT 84.4 +- 3.1% (5 seeds); handout only in the 1-seed pilot (48.9%) |
+| QLSTM `handout` and `improved` (`configs/qlstm/`), `concat_linear`    | implemented and tested; final design RT 84.4 +- 3.1% (5 seeds); handout 51.2 +- 0.4% (5 seeds) |
 | Optional CUDA support                                                 | dropped (2026-12-22): everything runs on the laptop CPU                                                     |
 | QLSTM results, QRNN, classical-swap, ablations, barren plateau, noise | not started                                                                                                 |
 | Final test evaluation                                                 | not started (deliberately)                                                                                  |
@@ -38,7 +38,7 @@ LSTM: lr 0.01 (better in all 12 comparisons, 2026-12-25). QLSTM: 0.01 as well (7
    - [x] angle scaling 81.5, arctan (T) 80.1, both 78.5
    - [x] re-uploading alone 80.0, with arctan (RT) 84.4
    - not run: C (W layer) with its two controls
-6. [ ] RT with n = 8 and 6 (T=16), then T = 32 and 64 (n=4); plus the `handout` row (T=16, n=4). Time n = 6 and 8 first
+6. [ ] Final design at other sizes: [x] `handout` row (T=16, n=4): 51.2 +- 0.4; [ ] RT at T = 32 and 64 (n=4), started 2026-12-25; [ ] RT with n = 8 and 6 (T=16), time them first
 7. [ ] Ablation: RT minus one change at a time (T=16, n=4; without arctan = R and without re-uploading = T are done)
 8. [ ] QRNN, `concat_linear`, barren plateaus, noise study
 9. [ ] Final test evaluation, once, all models frozen

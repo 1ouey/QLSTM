@@ -4,7 +4,7 @@ Status on 2026-12-25. All scores are **validation** scores; the test set has not
 "+-" is the standard deviation over 5 seeds. Full details: `PROJECT_LOG.md`. Plan: `ROADMAP.md`, section A2.
 
 ## 1. Summary
-- The handout's QLSTM hardly learns (48.9% in a one-seed pilot). We found out why and made five changes.
+- The handout's QLSTM hardly learns (**51.2 +- 0.4%**, 5 seeds). We found out why and made five changes.
 - The improved QLSTM (68 parameters) reaches **76.6 +- 3.2%** with the LSTM's original settings (learning rate 0.001).
 - An LSTM of similar size (82 parameters) gets 76.2 +- 5.6% with the same settings, and the LSTM with the same memory size (190 parameters) 88.9 +- 1.4%.
 - For our 1-layer circuit we found an exact formula: same predictions as PennyLane, far faster training.
@@ -148,6 +148,14 @@ that the new entanglement did not help. A remains the base design.
 Re-uploading and arctan each add about 1 point to A; together they add 5.4 (RT). RT beats arctan alone on all 5 seeds and fits the training data better
 (loss 0.34 against 0.45), which supports the idea that the 1-layer circuit was too limited. It was the best of 7 versions on the same validation people, so the
 final test may give a slightly lower number.
+
+### 7.6 Before and after (T=16, identical settings, 5 seeds)
+| | Handout | Final (RT) |
+|---|---|---|
+| Parameters | 62 | 100 |
+| Accuracy | 51.2 +- 0.4 | **84.4 +- 3.1** |
+| Macro-F1 | 41.1 | 83.8 |
+| Recall upstairs / downstairs | 4 / 0 | 75 / 71 |
 
 ## 8. The formula for the circuit
 Before the CNOTs the qubits are independent, and the CNOT chain multiplies their values: output k = s_0 * s_1 * ... * s_k. We compute this directly

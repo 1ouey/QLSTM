@@ -4,6 +4,7 @@ T=16, 4 qubits, lr 0.01, same data/train settings as the LSTMs. Run with:  pytho
     A = chain + k,b    B = ring + k,b    C = chain + W    BC = ring + W
     S = A + trainable angle scaling    T = A + arctan encoding    ST = A + both
     R = A + data re-uploading (2 layers)    RT = T + data re-uploading
+    H = handout circuit (no changes), reference row
 """
 import yaml
 
@@ -15,7 +16,8 @@ VERSIONS = {"A": {}, "B": {"entangler": "ring"}, "C": {"gate_range": "linear"},
             "BC": {"entangler": "ring", "gate_range": "linear"},
             "S": {"angle_scale": "learned"}, "T": {"angle_map": "arctan"},
             "ST": {"angle_map": "arctan", "angle_scale": "learned"},
-            "R": REUPLOAD, "RT": {"angle_map": "arctan", **REUPLOAD}}
+            "R": REUPLOAD, "RT": {"angle_map": "arctan", **REUPLOAD},
+            "H": {"readout": "qubit0", "rot_order": "ry_rz", "memory_axis": "RY", "gate_range": "fixed", "init_std": 0.1}}
 
 
 def main():

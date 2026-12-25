@@ -264,6 +264,15 @@ T=16, 4 qubits, hidden 4, lr 0.01, batch 64, up to 300 epochs, patience 30, 5 se
   outputs and gradients checked against PennyLane at 4 qubits, outputs at 6 and 8.
 - RT sizes for n = 4 / 6 / 8: 100 / 144 / 188 params and 38 / 58 / 78 gates per circuit (n = 6, 8 computed, not run yet).
 
+### 6.12 Handout version, 5 seeds (2026-12-25): the "before" row; `results/runs_qlstm_design/qlstm_H_*`
+Same settings as RT (T=16, 4 features, lr 0.01, batch 64, up to 300 epochs, patience 30, validation only).
+| Model | Params | Seeds 42 / 7 / 123 / 2024 / 99 | Accuracy | Macro-F1 | AUC |
+|---|---|---|---|---|---|
+| Handout (H) | 62 | 51.5 / 51.7 / 50.9 / 51.2 / 50.5 | 51.2 +- 0.4 | 41.1 +- 1.2 | 0.842 |
+| Final (RT) | 100 | 89.6 / 81.8 / 81.5 / 86.0 / 83.0 | 84.4 +- 3.1 | 83.8 +- 3.1 | 0.978 |
+- Recall H (walk/up/down/sit/stand/lay): 51/4/0/43/88/99. All runs stopped early (best epochs 146-218), so it is limited by its design, not by training time.
+- This replaces the 1-seed pilot number (48.9, batch 256, 100 epochs) in comparisons.
+
 ## 7. Compute notes
 - **Decision (2026-12-22): no GPU, everything runs on the laptop CPU.** The GPU figures below are kept for the record only.
 - Laptop (i5-1135G7, 4 cores), 1 thread, QLSTM `paper` 4 qubits, T=16 (verified): batch 64 ~0.49 s/batch (~42 s/epoch); batch 256 ~0.53 s/batch (~11.5 s/epoch).

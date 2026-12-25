@@ -42,6 +42,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
   1-seed pilot (100 epochs, batch 256, lr 0.01): improved 82.0, handout 48.9.
 - **Final QLSTM (frozen 2026-12-25): RT = `improved` + data re-uploading (2 layers) + arctan, 100 params, 84.4 +- 3.1** (T=16, n=4, 5 seeds;
   config `configs/qlstm_design/qlstm_RT_T16_n4_lr0.01.yaml`). 1-layer version: T = `improved` + arctan, 68 params, 80.1 +- 1.1. PROJECT_LOG 6.11.
+  Handout version with the same settings: 51.2 +- 0.4 (62 params, 5 seeds), the "before" row.
 - `simulator: statevector` = exact batched simulator for 2+ layers. `simulator: formula` = exact closed form of the 1-layer circuit, far faster than PennyLane (default stays `pennylane`);
   identical predictions on the 5 trained models.
 - **Current plan and next steps: ROADMAP section A2.** Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;
