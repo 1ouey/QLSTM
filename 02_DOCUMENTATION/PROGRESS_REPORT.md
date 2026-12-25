@@ -10,6 +10,7 @@ Status on 2026-12-25. All scores are **validation** scores; the test set has not
 - For our 1-layer circuit we found an exact formula: same predictions as PennyLane, far faster training.
 - With learning rate 0.01 it reaches **79.0 +- 6.8%**, against 81.7% (LSTM, 82 parameters) and 89.9% (LSTM, 190 parameters).
 - A new entanglement pattern did not help (76.3 +- 1.5%).
+- **Final design: data re-uploading + arctan (100 parameters) reaches 84.4 +- 3.1%**, comparable to the LSTM of similar size and 5.6 points below the LSTM with the same memory.
 
 ## 2. The task
 A phone worn at the waist records 9 motion signals over 128 time steps. The model must recognise one of 6 activities: walking, going upstairs,
@@ -132,6 +133,22 @@ lr 0.01 beat 0.001 in all 12 comparisons. Majority-class baseline: 18.4%.
 B learns the training people as well as A but does worse on new people. The difference is small compared with the spread between seeds, so the safe conclusion is
 that the new entanglement did not help. A remains the base design.
 
+### 7.5 Angle encodings and re-uploading (T=16, lr 0.01, 5 seeds)
+| Version | Change on top of A | Params | Seeds 42 / 7 / 123 / 2024 / 99 | Accuracy | Macro-F1 | AUC |
+|---|---|---|---|---|---|---|
+| A | - | 68 | 77.5 / 75.7 / 86.5 / 86.6 / 68.7 | 79.0 +- 6.8 | 77.5 +- 7.4 | 0.960 |
+| S | trainable angle scaling | 100 | 83.8 / 85.0 / 80.1 / 83.1 / 75.7 | 81.5 +- 3.3 | 80.5 +- 3.8 | 0.971 |
+| T | arctan on x and h | 68 | 80.2 / 79.1 / 79.6 / 79.1 / 82.2 | 80.1 +- 1.1 | 79.1 +- 1.3 | 0.967 |
+| ST | S + T | 100 | 85.2 / 81.5 / 73.8 / 72.2 / 79.9 | 78.5 +- 4.8 | 77.0 +- 6.4 | 0.960 |
+| R | re-uploading, 2 layers | 100 | 79.1 / 84.2 / 77.1 / 80.2 / 79.6 | 80.0 +- 2.3 | 79.0 +- 2.2 | 0.963 |
+| **RT** | R + T | 100 | 89.6 / 81.8 / 81.5 / 86.0 / 83.0 | **84.4 +- 3.1** | 83.8 +- 3.1 | 0.978 |
+| LSTM hidden 2 | - | 82 | 86.7 / 78.7 / 76.2 / 86.6 / 80.2 | 81.7 +- 4.2 | 79.5 +- 5.8 | 0.968 |
+| LSTM hidden 4 | - | 190 | 90.2 / 90.3 / 89.4 / 91.2 / 88.6 | 89.9 +- 0.9 | 89.5 +- 1.1 | 0.988 |
+
+Re-uploading and arctan each add about 1 point to A; together they add 5.4 (RT). RT beats arctan alone on all 5 seeds and fits the training data better
+(loss 0.34 against 0.45), which supports the idea that the 1-layer circuit was too limited. It was the best of 7 versions on the same validation people, so the
+final test may give a slightly lower number.
+
 ## 8. The formula for the circuit
 Before the CNOTs the qubits are independent, and the CNOT chain multiplies their values: output k = s_0 * s_1 * ... * s_k. We compute this directly
 instead of simulating every gate. Outputs and gradients match PennyLane in our tests, and the 5 trained models give the same prediction for all 1,801 validation
@@ -158,15 +175,43 @@ towards 0 as qubits are added. The LSTM lets every slot use everything through w
 All four are implemented and tested against PennyLane. A and B are trained (section 7.4); C and B + C are not.
 Selection rule fixed in advance: within about 2 points, take the version with fewer parameters; if the CNOT patterns are close, compare them at 8 qubits too.
 
+### 9.1 Angle methods and re-uploading (results in 7.5)
+| Version | Encoding | Params |
+|---|---|---|
+| A (current) | RY(x), RX(h) | 68 |
+| S (scaling) | RY(w x), RX(w' h), w and w' learned, starting at 1 | 100 |
+| T (arctan) | RY(arctan x), RX(arctan h) | 68 |
+| ST (both) | RY(w arctan x), RX(w' arctan h) | 100 |
+| R (re-uploading) | as A, but x and h are encoded again before a second circuit layer | 100 |
+| RT (final) | R with arctan x and arctan h | 100 |
+
+### 9.2 Every method: problem, discovery, reason
+| Method | Problem it targets | How we found the problem | Why this method | Status |
+|---|---|---|---|---|
+| Measure all qubits | All memory slots identical | Read the handout code (one number for every slot), then confirmed that the 4 values stay equal | One measured value per slot | in A |
+| RZ before RY | RZ weights do nothing | Computed the gradient of every weight: exactly 0 for RZ | A rotation after RZ makes its effect measurable, at no cost | in A |
+| RX for the memory | Input and memory are mixed up | Two RY rotations add up; moving an amount from x to h left the output unchanged | A different axis keeps them apart | in A |
+| Learned k and b | Fast forgetting | Computed the gate range: 0.27 to 0.73, so 0.7% of the memory is left after 16 steps | Lets the gates open and close fully | in A |
+| Larger starting angles | RZ learns very slowly at first | Measured RZ gradients: about 50 times weaker with spread 0.1 than with 1.0 | Starts where the gradients are useful | in A |
+| Learning rate 0.01 | Slow learning | Pilot, then 5-seed runs at 0.001: 4 of 5 were still improving at the 300-epoch limit | Larger steps | adopted, 76.6 -> 79.0 |
+| Exact formula | PennyLane too slow (about 42 s per epoch) | While looking for a faster simulator, saw that the qubits are independent before the CNOTs | Same numbers, about 17 times faster per epoch | adopted, checked against PennyLane |
+| B: ring CNOTs | Slot 0 only ever sees feature 0; long products shrink | Traced which features reach each slot for several CNOT patterns | All features reach all slots within 3 steps, no extra parameter | did not help: 76.3 against 79.0 |
+| C: W layer | Slots get products, not weighted sums | Compared what each slot receives in the QLSTM and in the LSTM | Weighted sum of all circuit outputs | not trained; classical, needs controls |
+| S: angle scaling | The circuit cannot give one input more importance than another | Counted parameters by role: the LSTM has 128 input and memory weights, the QLSTM none | One learned factor per angle, inside the encoding | 81.5; more parameters than arctan for +1.4 |
+| T: arctan | Large inputs turn past half a circle and look like smaller ones | Angles are periodic; in the training data 0 to 1.9% of the values of each feature exceed pi, so a small effect is expected | Keeps angles within a quarter turn; used in the original QLSTM paper (Chen et al.) | 80.1, steadier; part of the final design |
+| ST: both | S and T together | - | Bounded angles with learned importance | did not help: 78.5 |
+| R: re-uploading | Only one product per slot; slot 0 sees only feature 0 | Same analysis as for B and C; training loss stayed high | Rotations after the CNOTs give sums of products, and all 16 weights per circuit work | alone 80.0; **with arctan 84.4 (final)** |
+
 ## 10. Limits of the current results
 - Validation only, on 5 people; person 25 is much harder than the others.
-- The pilot is a single seed. At lr 0.01 the QLSTM varies a lot between seeds (68.7 to 86.6).
+- The pilot is a single seed. At lr 0.01 version A varies a lot between seeds (68.7 to 86.6); RT less (81.5 to 89.6).
+- RT was selected among 7 versions on the validation people.
 - Only two learning rates were tried.
 - No QLSTM results yet for T = 32, 64 or for 6 and 8 qubits.
 
 ## 11. What is next
-1. Try trainable input scaling and arctan encoding, then freeze one design.
-2. Run it at T = 32 and 64, then with 6 and 8 qubits, against the LSTMs of section 7.3; 5-seed run of the handout version.
+1. Done: final design frozen (RT).
+2. Run it with 8 and 6 qubits, then at T = 32 and 64, against the LSTMs of section 7.3; 5-seed run of the handout version.
 3. QRNN, ablation of the five changes, barren plateaus, simulated noise, PennyLane training times.
 4. Final test, once, with all models frozen.
 5. Report (15-20 pages), technical document (8-12 pages), slides, demo video.

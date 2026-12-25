@@ -31,7 +31,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 
 ## Status
 - Done: data pipeline, classical LSTM grid (`results/runs_v2`, 5 seeds, 300 epochs, patience 30), majority baseline,
-  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 22 passing tests (`tests/test_basics.py`, `tests/test_qlstm.py`).
+  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 26 passing tests (`tests/test_basics.py`, `tests/test_qlstm.py`).
 - **LSTM baseline to use (lr 0.01, validation, 5 seeds; T=16/32/64):** F=H=4 89.9/91.0/89.1; F=H=6 95.4/93.5/93.4; F=H=8 95.3/96.2/95.0;
   hidden 2 at T=16 with F=4/6/8 (82/98/114 params, close to the QLSTM): 81.7/85.1/88.3. `results/runs_lstm_twins`.
 - Older LSTM grid (lr 0.001, always 4 features), T=16: hidden 4 (190 params) 88.9 +- 1.4;
@@ -40,7 +40,9 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
   provisional). `improved`, T=16, lr 0.001, 5 seeds: 76.6 +- 3.2 (LSTM hidden 2 gets 76.2 with the same settings).
   At lr 0.01: A (`improved`) 79.0 +- 6.8, B (ring CNOTs) 76.3 +- 1.5, so A stays the base design (PROJECT_LOG 6.10).
   1-seed pilot (100 epochs, batch 256, lr 0.01): improved 82.0, handout 48.9.
-- `simulator: formula` = exact closed form of the 1-layer circuit, far faster than PennyLane (default stays `pennylane`);
+- **Final QLSTM (frozen 2026-12-25): RT = `improved` + data re-uploading (2 layers) + arctan, 100 params, 84.4 +- 3.1** (T=16, n=4, 5 seeds;
+  config `configs/qlstm_design/qlstm_RT_T16_n4_lr0.01.yaml`). 1-layer version: T = `improved` + arctan, 68 params, 80.1 +- 1.1. PROJECT_LOG 6.11.
+- `simulator: statevector` = exact batched simulator for 2+ layers. `simulator: formula` = exact closed form of the 1-layer circuit, far faster than PennyLane (default stays `pennylane`);
   identical predictions on the 5 trained models.
 - **Current plan and next steps: ROADMAP section A2.** Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;
   `concat_linear` 4q/1 layer = 286 params (only 32 quantum).
@@ -48,7 +50,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 ## Known issues / planned next steps
 - Agreed models (2026-12-22, replaces the S0-S4 ladder): 1) `handout` = literal skeleton; 2) `improved` = five changes, each a config
   option: `readout: all`, `rot_order: rz_ry`, `memory_axis: RX`, `gate_range: learned` (sigmoid(k*<Z>+b)), `init_std: 1.0`;
-  3) `concat_linear` (286 params, only 32 quantum). Ablation: `improved` minus one change at a time.
+  3) `concat_linear` (286 params, only 32 quantum). Since 2026-12-25 the main model is RT (see Status); ablation: RT minus one change at a time.
 - Still needed: QRNN baseline and a classical-swap control.
 - Timing: batch 256 is ~4x faster per epoch than batch 64 on CPU (overhead-dominated). Use the same batch size for LSTM twins.
 - Later: barren-plateau analysis, simulated noise, IMDB-64, 5 seeds for main rows, final test evaluation, report (15-20 p),

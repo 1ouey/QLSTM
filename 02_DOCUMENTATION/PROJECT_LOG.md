@@ -58,8 +58,9 @@ Scope decision: everything in the handout except the IBM hardware run.
 | `configs/qlstm/` | `handout` and `improved` QLSTM (training settings provisional) |
 | `configs/qlstm_design/`, `scripts/make_qlstm_design.py` | QLSTM design comparisons at 4 qubits |
 | `configs/lstm_twins/`, `scripts/make_lstm_twins.py` | matched LSTM grid; run with `run_grid.py --dir lstm_twins` |
+| `src/quantum/statevector.py` | exact batched simulator for any number of layers (re-uploading) |
 | `src/quantum/formula.py` | exact closed form of the 1-layer circuit (optional) |
-| `tests/test_qlstm.py` | 13 tests (handout equivalence, its weaknesses, the fixes, each fix removed, formula = PennyLane) |
+| `tests/test_qlstm.py` | 17 tests (handout equivalence, its weaknesses, the fixes, each fix removed, formula = PennyLane) |
 | `tests/test_basics.py` | 9 tests (preprocessing order and train-only statistics, metrics, early stopping, determinism, device, grid) |
 Runtime: 1 CPU thread per process, deterministic torch flags, device and versions saved in every `metrics.json`.
 
@@ -237,6 +238,31 @@ T=16, 4 qubits, 68 params each, batch 64, up to 300 epochs, patience 30, same st
   (persons 15 and 25: -10 to -11 points; upstairs 70 -> 54, laying 94 -> 80). Accuracy lost when a feature is shuffled across recordings, features 0-3:
   A 44/13/22/9, B 35/14/30/6. Hypothesis, not proven: in A slot 0 sees feature 0 (strongest) alone, in B every slot is a product. Test: reversed order without the link, and old chain with the link.
 - C and B + C (W layer) are not trained. If C is trained, it needs controls with the same W (142 params): no CNOTs, and tanh(a*x + b*h) instead of the circuit.
+
+### 6.11 Angle encodings and data re-uploading (2026-12-25); `results/runs_qlstm_design/`
+T=16, 4 qubits, hidden 4, lr 0.01, batch 64, up to 300 epochs, patience 30, 5 seeds, validation only.
+| Version | Change on top of A | Params | Seeds 42 / 7 / 123 / 2024 / 99 | Accuracy | Macro-F1 | AUC |
+|---|---|---|---|---|---|---|
+| A | - | 68 | 77.5 / 75.7 / 86.5 / 86.6 / 68.7 | 79.0 +- 6.8 | 77.5 +- 7.4 | 0.960 |
+| S | trainable angle scaling | 100 | 83.8 / 85.0 / 80.1 / 83.1 / 75.7 | 81.5 +- 3.3 | 80.5 +- 3.8 | 0.971 |
+| T | arctan on x and h | 68 | 80.2 / 79.1 / 79.6 / 79.1 / 82.2 | 80.1 +- 1.1 | 79.1 +- 1.3 | 0.967 |
+| ST | S + T | 100 | 85.2 / 81.5 / 73.8 / 72.2 / 79.9 | 78.5 +- 4.8 | 77.0 +- 6.4 | 0.960 |
+| R | re-uploading, 2 layers | 100 | 79.1 / 84.2 / 77.1 / 80.2 / 79.6 | 80.0 +- 2.3 | 79.0 +- 2.2 | 0.963 |
+| **RT** | R + T | 100 | 89.6 / 81.8 / 81.5 / 86.0 / 83.0 | **84.4 +- 3.1** | 83.8 +- 3.1 | 0.978 |
+| LSTM hidden 2 | - | 82 | 86.7 / 78.7 / 76.2 / 86.6 / 80.2 | 81.7 +- 4.2 | 79.5 +- 5.8 | 0.968 |
+| LSTM hidden 4 | - | 190 | 90.2 / 90.3 / 89.4 / 91.2 / 88.6 | 89.9 +- 0.9 | 89.5 +- 1.1 | 0.988 |
+
+- **RT is the final design.** Rule fixed before the runs: adopt it only if it beats T (80.1) by more than 2 points. It does (+4.3, ahead on all 5 seeds).
+- R and T alone add about 1 point to A; together 5.4. Mean training loss at the best epoch: A 0.52, T 0.45, R 0.44, RT 0.34, LSTM hidden 4 0.25.
+- Against LSTM hidden 2: +2.7 points, ahead on 4 of 5 seeds, but 100 against 82 parameters: "at least comparable", not "better".
+  Against LSTM hidden 4: -5.6 points, behind on all 5 seeds.
+- Recall RT (walk/up/down/sit/stand/lay): 83/75/71/90/88/96; LSTM hidden 2: 87/59/60/93/90/93; LSTM hidden 4: 91/84/82/95/88/97.
+- Circuit cost: RT 38 gates, depth 13 per circuit; 1-layer versions 19 gates, depth 7. Mean training time 18.6 min per run (4 parallel runs).
+- Selection bias: RT is the best of 7 versions chosen on the same validation people; the test set gives the unbiased number.
+- T (1 layer, 68 params) is the 1-layer version the handout asks for; report it next to RT.
+- R and RT need more than the 1-layer formula: `src/quantum/statevector.py` (`simulator: statevector`) is an exact batched simulator, any number of layers,
+  outputs and gradients checked against PennyLane at 4 qubits, outputs at 6 and 8.
+- RT sizes for n = 4 / 6 / 8: 100 / 144 / 188 params and 38 / 58 / 78 gates per circuit (n = 6, 8 computed, not run yet).
 
 ## 7. Compute notes
 - **Decision (2026-12-22): no GPU, everything runs on the laptop CPU.** The GPU figures below are kept for the record only.
