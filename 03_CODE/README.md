@@ -12,8 +12,10 @@ Dataset: unpack "UCI HAR Dataset" next to this folder (path set in `configs/*.ya
     python scripts/make_grid.py                 # writes configs/grid/ (majority + LSTM T{16,32,64} x hidden{4,6,8,16})
     python scripts/run_grid.py --dry-run        # list pending runs (3 seeds each, max 4 processes, 1 thread each)
     python scripts/run_grid.py --pattern 'lstm_T16_h4'
+    python scripts/make_lstm_twins.py; python scripts/run_grid.py --dir lstm_twins   # LSTMs matched to 4/6/8 qubits
     python -m src.analysis.aggregate            # mean +- std table over seeds -> results/summary_val.csv
     python scripts/run_experiment.py configs/default.yaml --epochs 10   # single run (QLSTM smoke config)
+    python tests/test_qlstm.py                  # QLSTM tests (configs/qlstm/handout.yaml and improved.yaml)
     python tests/test_basics.py                 # sanity tests (synthetic data + HAR split checks)
 Outputs go to `results/runs/<experiment>_s<seed>/` (metrics.json, history.csv, config.yaml).
 Runs use 1 CPU thread and deterministic torch settings (recorded in metrics.json).

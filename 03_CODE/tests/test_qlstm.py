@@ -1,0 +1,200 @@
+"""Tests of the handout and improved QLSTM (pytest-compatible, or run: python tests/test_qlstm.py)."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import numpy as np  # noqa: E402
+import pennylane as qml  # noqa: E402
+import torch  # noqa: E402
+
+from src.models.factory import build_model, count_params  # noqa: E402
+from src.quantum.circuits import circuit_stats  # noqa: E402
+from src.utils import load_config  # noqa: E402
+
+GATES = "ifoc"
+
+
+def handout_step(x_t, h_prev, c_prev, params):
+    """Handout listing 6 (NumPy), same operations: the reference for our handout version."""
+    n_qubits = 4
+    dev = qml.device("default.qubit", wires=n_qubits)
+
+    def vqc_gate(x_t, h_prev, theta):
+        @qml.qnode(dev)
+        def circuit():
+            for i in range(n_qubits):
+                qml.RY(x_t[i], wires=i)
+                qml.RY(h_prev[i], wires=i)
+            for i in range(n_qubits):
+                qml.RY(theta[i, 0], wires=i)
+                qml.RZ(theta[i, 1], wires=i)
+            for i in range(n_qubits - 1):
+                qml.CNOT(wires=[i, i + 1])
+            return qml.expval(qml.PauliZ(0))
+        return circuit()
+
+    def sigmoid(z):
+        return 1 / (1 + np.exp(-z))
+
+    i_t = sigmoid(vqc_gate(x_t, h_prev, params["i"]))
+    f_t = sigmoid(vqc_gate(x_t, h_prev, params["f"]))
+    o_t = sigmoid(vqc_gate(x_t, h_prev, params["o"]))
+    c_tilde = np.tanh(vqc_gate(x_t, h_prev, params["c"]))
+    c_t = f_t * c_prev + i_t * c_tilde
+    return o_t * np.tanh(c_t), c_t
+
+
+def make(name, **overrides):
+    """Model built from the real config file, in double precision."""
+    cfg = load_config(ROOT / "configs" / "qlstm" / f"{name}.yaml")
+    cfg["model"].update(overrides)
+    torch.manual_seed(0)
+    return build_model(cfg).double()
+
+
+def data(n_features=4):
+    torch.manual_seed(1)
+    return torch.randn(8, 5, n_features, dtype=torch.float64)
+
+
+def run_cell(cell, x):
+    h = c = x.new_zeros(x.shape[0], cell.hidden_size)
+    for t in range(x.shape[1]):
+        h, c = cell(x[:, t], (h, c))
+    return h, c
+
+
+def live_weights(m):
+    """Per gate, how many circuit weights get a non-zero gradient."""
+    m.zero_grad()
+    m(data()).square().sum().backward()
+    return [int((m.cell.vqc[g].weights.grad.abs() > 1e-10).sum()) for g in GATES]
+
+
+def sees_only_the_sum(m):
+    """True if moving an amount from x to h leaves the circuit output unchanged."""
+    x, h = data()[:, 0], data()[:, 1] / 4
+    a = m.cell.vqc["i"](torch.cat([x, h], -1))
+    b = m.cell.vqc["i"](torch.cat([x + 0.3, h - 0.3], -1))
+    return bool(torch.allclose(a, b, atol=1e-10))
+
+
+def test_handout_matches_listing():
+    m, x = make("handout", init_std=1.0), data()
+    h, c = run_cell(m.cell, x)
+    params = {g: m.cell.vqc[g].weights[0].detach().numpy() for g in GATES}
+    for b in range(3):
+        hr = cr = np.zeros(4)
+        for t in range(x.shape[1]):
+            hr, cr = handout_step(x[b, t].numpy(), hr, cr, params)
+        assert np.allclose(h[b].detach(), hr, atol=1e-10) and np.allclose(c[b].detach(), cr, atol=1e-10)
+
+
+def test_handout_weaknesses():
+    m, x = make("handout"), data()
+    assert count_params(m) == 62
+    h, _ = run_cell(m.cell, x)
+    assert torch.allclose(h, h[:, :1].expand_as(h), atol=1e-12)     # 4 identical memory slots
+    assert live_weights(m) == [1, 1, 1, 1]                          # 7 of 8 weights dead
+    x2 = x.clone()
+    x2[..., 1:] += 1.0
+    assert torch.allclose(m(x), m(x2), atol=1e-12)                  # features 1..3 ignored
+    assert sees_only_the_sum(m)
+
+
+def test_improved_fixes_them():
+    m, x = make("improved"), data()
+    assert count_params(m) == 68
+    h, _ = run_cell(m.cell, x)
+    assert (h.std(dim=1) > 1e-3).all()
+    assert live_weights(m) == [8, 8, 8, 8]
+    for k in range(4):
+        x2 = x.clone()
+        x2[..., k] += 1.0
+        assert not torch.allclose(m(x), m(x2), atol=1e-6)           # every feature matters
+    assert not sees_only_the_sum(m)
+    for p in list(m.cell.scale.values()) + list(m.cell.bias.values()):
+        assert p.grad is not None and p.grad.abs() > 0              # k and b are trainable
+
+
+def test_gate_range():
+    def forget_range(m):
+        """Forget gate when the circuit outputs its extremes -1 and +1."""
+        m.cell._gate = lambda g, z: z
+        return [m.cell._open("f", torch.tensor(v, dtype=torch.float64)).item() for v in (-1.0, 1.0)]
+    assert np.allclose(forget_range(make("handout")), [0.2689, 0.7311], atol=1e-4)
+    assert np.allclose(forget_range(make("improved")), [0.1192, 0.9820], atol=1e-4)
+
+
+def test_each_fix_can_be_removed():
+    """Improved version minus one change: exactly the matching weakness comes back."""
+    m = make("improved", readout="qubit0")
+    h, _ = run_cell(m.cell, data())
+    assert torch.allclose(h, h[:, :1].expand_as(h), atol=1e-12)
+    assert live_weights(make("improved", rot_order="ry_rz")) == [4, 4, 4, 4]
+    assert sees_only_the_sum(make("improved", memory_axis="RY"))
+    assert count_params(make("improved", gate_range="fixed")) == 62
+    big, small = make("improved"), make("improved", init_std=0.1)
+    assert torch.allclose(big.cell.vqc["i"].weights, 10 * small.cell.vqc["i"].weights, atol=1e-5)
+
+
+def test_same_circuit_size():
+    old = circuit_stats(4, 1, "paper", readout="qubit0")
+    new = circuit_stats(4, 1, "paper", readout="all", rot_order="rz_ry", memory_axis="RX")
+    assert (old["depth"], old["num_gates"]) == (new["depth"], new["num_gates"]) == (7, 19)
+
+
+def test_formula_equals_pennylane():
+    """Same seed -> same weights, outputs and gradients, for every variant we use."""
+    variants = [("handout", {}), ("improved", {})] + [("improved", o) for o in (
+        {"readout": "qubit0"}, {"rot_order": "ry_rz"}, {"memory_axis": "RY"}, {"gate_range": "fixed"},
+        {"init_std": 0.1}, {"encoding": "concat_linear", "memory_axis": "RY"})]
+    for name, o in variants:
+        res = []
+        for sim in ("pennylane", "formula"):
+            m, x = make(name, simulator=sim, **o), data().requires_grad_()
+            out = m(x)
+            out.square().sum().backward()
+            res.append([out.detach(), x.grad] + [p.grad for p in m.parameters()])
+        assert len(res[0]) == len(res[1])
+        for a, b in zip(*res):
+            assert torch.allclose(a, b, atol=1e-10), (name, o)
+
+
+def test_formula_equals_pennylane_6_and_8_qubits():
+    from src.quantum.qlstm_cell import QLSTMClassifier
+    for n in (6, 8):
+        out = []
+        for sim in ("pennylane", "formula"):
+            torch.manual_seed(0)
+            m = QLSTMClassifier(n, n, n_qubits=n, encoding="paper", rot_order="rz_ry", memory_axis="RX",
+                                gate_range="learned", init_std=1.0, simulator=sim).double()
+            out.append(m(data(n)))
+        assert torch.allclose(*out, atol=1e-10)
+
+
+def test_formula_refuses_two_layers():
+    try:
+        make("improved", simulator="formula", n_layers=2)
+    except ValueError:
+        return
+    raise AssertionError("formula accepted 2 layers")
+
+
+def test_invalid_options_are_rejected():
+    for bad in ({"readout": "x"}, {"rot_order": "x"}, {"memory_axis": "x"}, {"gate_range": "x"}, {"simulator": "x"},
+                {"encoding": "concat_linear"}):
+        try:
+            make("improved", **bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted {bad}")
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

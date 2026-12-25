@@ -1,6 +1,6 @@
 """Run grid configs x seeds, max 4 processes at once, skipping finished runs.
 
-    python scripts/run_grid.py [--pattern 'lstm_T16*'] [--seeds 42 7 123] [--jobs 4] [--dry-run]
+    python scripts/run_grid.py [--dir grid] [--pattern 'lstm_T16*'] [--seeds 42 7 123] [--jobs 4] [--dry-run]
 """
 import argparse
 import os
@@ -16,6 +16,7 @@ from src.utils import load_config, resolve  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", default="grid", help="folder under configs/")
     ap.add_argument("--pattern", default="*")
     ap.add_argument("--seeds", type=int, nargs="+", default=[42, 7, 123, 2024, 99])
     ap.add_argument("--jobs", type=int, default=4)
@@ -23,7 +24,7 @@ def main():
     a = ap.parse_args()
     env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     todo = []
-    for cfg_path in sorted((ROOT / "configs" / "grid").glob(f"{a.pattern}.yaml")):
+    for cfg_path in sorted((ROOT / "configs" / a.dir).glob(f"{a.pattern}.yaml")):
         cfg = load_config(cfg_path)
         # majority baseline has no randomness: one seed is enough
         for s in ([a.seeds[0]] if cfg["model"]["type"] == "majority" else a.seeds):

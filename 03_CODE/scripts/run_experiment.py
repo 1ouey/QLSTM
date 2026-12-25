@@ -9,11 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+import torch  # noqa: E402
 
 from src.classical.majority import majority_probs  # noqa: E402
 from src.data.har import (load_har_splits, load_har_test, make_loader,  # noqa: E402
                           participant_balanced_sampler)
-from src.models.factory import build_model, count_params  # noqa: E402
+from src.models.factory import CIRCUIT_OPTIONS, build_model, count_params, pick  # noqa: E402
 from src.training.train import fit, metrics, predict  # noqa: E402
 from src.utils import get_device, load_config, resolve, set_seed, setup_runtime  # noqa: E402
 
@@ -67,13 +68,16 @@ def main():
         print(f"{cfg['experiment']} seed={seed} params={n_params} train={len(sp.y_train)} val={len(sp.y_val)}")
         hist, secs, best_epoch = fit(model, train_loader, val_loader, t["epochs"], t["lr"],
                                      t["weight_decay"], patience=t.get("patience"))
+        torch.save(model.state_dict(), out / "model.pt")      # best-validation-loss weights
         _, yv, pv, prv = predict(model, val_loader)
         result.update(n_params=n_params, train_seconds=secs, best_epoch=best_epoch,
                       epochs_run=len(hist), val=metrics(yv, pv, prv, sp.s_val))
         if cfg["model"]["type"] == "qlstm":
             from src.quantum.circuits import circuit_stats
             m = cfg["model"]
-            result["circuit"] = circuit_stats(m["n_qubits"], m["n_layers"], m["encoding"])
+            result["simulator"] = m.get("simulator", "pennylane")
+            result["circuit"] = circuit_stats(m["n_qubits"], m["n_layers"], m["encoding"],
+                                              **pick(m, CIRCUIT_OPTIONS))
         if cfg.get("evaluate_test"):
             Xte, yte, ste = load_har_test(root, sp.preproc)
             _, yt, pt, prt = predict(model, make_loader(Xte, yte, 256))

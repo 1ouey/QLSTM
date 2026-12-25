@@ -8,18 +8,33 @@ encoding="paper"         : [x_t, h_{t-1}] are written as RY angles directly (nee
                            input_size == hidden_size == n_qubits, no classical layers).
 encoding="concat_linear" : Linear([x_t, h_{t-1}] -> n_qubits) before the VQC and
                            Linear(n_qubits -> hidden) after it (Chen et al. 2022 style).
+
+Options (each can be switched separately; "handout" -> "improved"):
+    readout      "qubit0" -> "all"    : one value per memory slot instead of one number broadcast to all
+    rot_order    "ry_rz"  -> "rz_ry"  : makes the RZ weights trainable at 1 layer
+    memory_axis  "RY"     -> "RX"     : the circuit no longer sees only x + h
+    gate_range   "fixed"  -> "learned": i, f, o gates become sigmoid(k * VQC + b), one k and b per gate,
+                                        starting at k = 3, b = 1 (forget gate) or 0 (input, output gates)
+    init_std     0.1      -> 1.0      : spread of the initial circuit weights
+
+simulator="pennylane" (reference) or "formula" (exact closed form, 1 layer only, see formula.py).
 """
 import torch
 from torch import nn
 
-from .circuits import make_vqc_layer
+from .circuits import build_circuit, make_vqc_layer
+from .formula import FormulaVQC
 
 GATES = ("i", "f", "o", "c")
+GATE_SCALE_INIT = 3.0
+GATE_BIAS_INIT = {"i": 0.0, "f": 1.0, "o": 0.0}
 
 
 class QLSTMCell(nn.Module):
     def __init__(self, input_size, hidden_size, n_qubits=4, n_layers=1,
-                 encoding="concat_linear", device="default.qubit", diff_method="backprop"):
+                 encoding="concat_linear", device="default.qubit", diff_method="backprop",
+                 readout="all", rot_order="ry_rz", memory_axis="RY", gate_range="fixed", init_std=0.1,
+                 simulator="pennylane"):
         super().__init__()
         self.hidden_size, self.encoding = hidden_size, encoding
         if encoding == "paper":
@@ -27,8 +42,26 @@ class QLSTMCell(nn.Module):
                 raise ValueError("paper encoding needs input_size == hidden_size == n_qubits")
         elif encoding != "concat_linear":
             raise ValueError(f"unknown encoding {encoding!r}")
-        self.vqc = nn.ModuleDict({g: make_vqc_layer(n_qubits, n_layers, encoding, device, diff_method)
-                                  for g in GATES})
+        elif readout != "all":
+            raise ValueError("concat_linear needs readout='all'")
+        if gate_range not in ("fixed", "learned"):
+            raise ValueError(f"unknown gate_range {gate_range!r}")
+        self.gate_range = gate_range
+        options = dict(readout=readout, rot_order=rot_order, memory_axis=memory_axis)
+        if simulator == "pennylane":
+            def make():
+                return make_vqc_layer(n_qubits, n_layers, encoding, device, diff_method, init_std, **options)
+        elif simulator == "formula":
+            build_circuit(n_qubits, n_layers, encoding, **options)      # same option checks as PennyLane
+
+            def make():
+                return FormulaVQC(n_qubits, n_layers, encoding, init_std, **options)
+        else:
+            raise ValueError(f"unknown simulator {simulator!r}")
+        self.vqc = nn.ModuleDict({g: make() for g in GATES})
+        if gate_range == "learned":
+            self.scale = nn.ParameterDict({g: nn.Parameter(torch.tensor(GATE_SCALE_INIT)) for g in "ifo"})
+            self.bias = nn.ParameterDict({g: nn.Parameter(torch.tensor(b)) for g, b in GATE_BIAS_INIT.items()})
         if encoding == "concat_linear":
             self.pre = nn.ModuleDict({g: nn.Linear(input_size + hidden_size, n_qubits) for g in GATES})
             self.post = nn.ModuleDict({g: nn.Linear(n_qubits, hidden_size) for g in GATES})
@@ -38,12 +71,19 @@ class QLSTMCell(nn.Module):
             return self.vqc[g](z)
         return self.post[g](self.vqc[g](self.pre[g](z)))
 
+    def _open(self, g, z):
+        """Gate value in (0, 1) for g in i, f, o."""
+        v = self._gate(g, z)
+        if self.gate_range == "learned":
+            v = self.scale[g] * v + self.bias[g]
+        return torch.sigmoid(v)
+
     def forward(self, x, state):
         h, c = state
         z = torch.cat([x, h], dim=-1)
-        i = torch.sigmoid(self._gate("i", z))
-        f = torch.sigmoid(self._gate("f", z))
-        o = torch.sigmoid(self._gate("o", z))
+        i = self._open("i", z)
+        f = self._open("f", z)
+        o = self._open("o", z)
         g = torch.tanh(self._gate("c", z))
         c = f * c + i * g
         h = o * torch.tanh(c)
