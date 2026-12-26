@@ -60,8 +60,8 @@ The dates are targets.
 **26-27 December: QRNN**
 6. [x] [main] QRNN: agree on the design, implement, test, train (5 seeds)
 
-6b. [ ] [main] Screening of the circuit ideas (48 runs), code ready, PROJECT_LOG 6.18
-6c. [ ] [main] Original (Chen) circuit as a reference, 5 seeds; QRNN ablation, 35 runs (candidates for the second PC)
+6b. [ ] [main] Screening of the circuit ideas, code ready, PROJECT_LOG 6.18: 42 runs with 4 qubits (laptop), 42 with 6 qubits (second PC, `SECOND_PC.md`); a winner is then tested with 8 qubits
+6c. [ ] [main] Original (Chen) circuit as a reference, 5 seeds; QRNN ablation, 35 runs (second PC, after 6b); two features per qubit [optional]
 
 **27-28 December: is the quantum part useful?**
 7. [ ] [main] Classical-swap control: replace each circuit by a small classical block with the same inputs and outputs

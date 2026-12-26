@@ -22,16 +22,20 @@ def config(name):
     return load_config(ROOT / "configs" / "qlstm_ideas" / f"{name}.yaml")
 
 
-def make(name, **overrides):
-    cfg = config(f"idea_{name}_split0")
+def path(name, n=4):
+    return "two_features_T16_n4_lr0.01" if name == "two_features" else f"idea_n{n}_{name}_split0"
+
+
+def make(name, n=4, **overrides):
+    cfg = config(path(name, n))
     cfg["model"].update(overrides)
     torch.manual_seed(0)
     return build_model(cfg).double()
 
 
-def data(name, steps=4):
+def data(name, steps=4, n=4):
     torch.manual_seed(1)
-    return torch.randn(6, steps, 8 if name == "two_features" else 4, dtype=torch.float64)
+    return torch.randn(6, steps, 8 if name == "two_features" else n, dtype=torch.float64)
 
 
 def test_sizes_and_live_weights():
@@ -65,6 +69,17 @@ def test_same_as_pennylane():
             assert torch.allclose(a, b, atol=1e-10), name
 
 
+def test_six_qubits():
+    """The 6-qubit versions: sizes, and the same outputs as PennyLane."""
+    sizes = {"reference": 144, "read_zx": 180, "slot_scale": 180, "final_rotation": 192, "slot_scale_final_rotation": 228,
+             "read_zx_slot_scale": 258, "square": 144}
+    for name, n_params in sizes.items():
+        a, b = (make(name, 6, simulator=s) for s in ("pennylane", "statevector"))
+        x = data(name, 3, 6)
+        assert count_params(b) == n_params, (name, count_params(b))
+        assert torch.allclose(a(x), b(x), atol=1e-10), name
+
+
 def test_starting_points():
     """slot_scale starts as exactly the reference model; final_rotation with zero angles is the reference model."""
     ref, slot, x = make("reference"), make("slot_scale"), data("reference")
@@ -79,7 +94,7 @@ def test_starting_points():
 
 def test_circuit_stats():
     for name in PARAMS:
-        m = config(f"idea_{name}_split0")["model"]
+        m = config(path(name))["model"]
         opts = {k: m[k] for k in ("readout", "rot_order", "memory_axis", "entangler", "reupload", "extra_angle", "final_rotation") if k in m}
         s = circuit_stats(4, 2, "paper", **opts)
         assert s["num_gates"] == 38 + 8 * ("extra_angle" in m) + 8 * ("final_rotation" in m), (name, s)

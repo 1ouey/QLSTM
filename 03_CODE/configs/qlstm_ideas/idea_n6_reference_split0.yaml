@@ -1,4 +1,4 @@
-experiment: idea_slot_scale_final_rotation_split0
+experiment: idea_n6_reference_split0
 seed: 42
 evaluate_test: false
 runtime:
@@ -9,27 +9,26 @@ data:
   name: har
   root: ../UCI HAR Dataset
   n_steps: 16
-  n_features: 4
+  n_features: 6
   use_pca: true
   val_size: 0.2
   split_seed: 42
   inner_split: 0
 model:
   type: qlstm
-  hidden_size: 4
-  n_qubits: 4
+  hidden_size: 6
+  n_qubits: 6
   n_layers: 2
   encoding: paper
   readout: all
   rot_order: rz_ry
   memory_axis: RX
   entangler: chain
-  gate_range: slot
+  gate_range: learned
   init_std: 1.0
   simulator: statevector
   angle_map: arctan
   reupload: true
-  final_rotation: true
 train:
   epochs: 300
   patience: 30
@@ -38,4 +37,4 @@ train:
   weight_decay: 0.0001
   sampler: none
   max_train_samples: null
-output_dir: results/runs_qlstm_ideas
+output_dir: results/runs_qlstm_ideas_n6

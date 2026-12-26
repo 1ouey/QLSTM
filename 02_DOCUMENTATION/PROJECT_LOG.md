@@ -362,9 +362,12 @@ Training and validation losses are nearly equal: it underfits. Two runs reached 
 The qubits are measured at every step, so the memory is classical (to be said in the report).
 
 ### 6.18 Circuit ideas and the original circuit (2026-12-26): code ready and tested, **not trained yet**
-- `configs/qlstm_ideas/idea_*` (8 versions x 2 inner splits of the 16 training people x 3 seeds = 48 runs; the validation people are not used):
-  two features per qubit, reading Z and X, strength per slot, final rotation, RZ(arctan x^2), and two combinations. See `IMPROVEMENTS.md`.
-  Rule: keep an idea only if it gains at least 2 points on both splits, then confirm on the usual split with new seeds.
+- `configs/qlstm_ideas/idea_n4_*` and `idea_n6_*`: 7 versions x 2 inner splits of the 16 training people x 3 seeds = 42 runs per size; the validation
+  people are not used. Versions: reference, reading Z and X, strength per slot, final rotation, RZ(arctan x^2), and two combinations. See `IMPROVEMENTS.md`.
+  Laptop: 4 qubits; second PC: 6 qubits (`SECOND_PC.md`). 8 qubits only for a winner.
+  **Rule, fixed before any result** (`scripts/compare_ideas.py`): at least 2 points on both splits with 4 qubits AND at least 2 points on average with 6 qubits;
+  then confirmation on the usual split with new seeds.
+- Two features per qubit is a separate optional experiment (`two_features_T16_n4`): 6 and 8 qubits would need 12 and 16 features, only 9 signals exist.
 - `chen_T16_f4_h4`: circuit of the original QLSTM paper (`src/quantum/chen.py`, 8 qubits, 6 circuits, 270 params), 5 seeds.
 - `configs/qrnn_ablation/`: improved QRNN minus one change at a time (7 versions x 5 seeds = 35 runs).
 - Outputs and gradients checked against PennyLane (`tests/test_ideas.py`; outputs only for the original circuit).

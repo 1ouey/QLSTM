@@ -1,4 +1,4 @@
-experiment: idea_slot_scale_split1
+experiment: idea_n4_slot_scale_final_rotation_split1
 seed: 42
 evaluate_test: false
 runtime:
@@ -29,6 +29,7 @@ model:
   simulator: statevector
   angle_map: arctan
   reupload: true
+  final_rotation: true
 train:
   epochs: 300
   patience: 30
@@ -37,4 +38,4 @@ train:
   weight_decay: 0.0001
   sampler: none
   max_train_samples: null
-output_dir: results/runs_qlstm_ideas
+output_dir: results/runs_qlstm_ideas_n4

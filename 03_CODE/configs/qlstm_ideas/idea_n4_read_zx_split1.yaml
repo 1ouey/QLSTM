@@ -1,4 +1,4 @@
-experiment: idea_slot_scale_final_rotation_split1
+experiment: idea_n4_read_zx_split1
 seed: 42
 evaluate_test: false
 runtime:
@@ -16,20 +16,20 @@ data:
   inner_split: 1
 model:
   type: qlstm
-  hidden_size: 4
+  hidden_size: 8
   n_qubits: 4
   n_layers: 2
   encoding: paper
-  readout: all
+  readout: zx
   rot_order: rz_ry
   memory_axis: RX
   entangler: chain
-  gate_range: slot
+  gate_range: learned
   init_std: 1.0
   simulator: statevector
   angle_map: arctan
   reupload: true
-  final_rotation: true
+  extra_angle: memory
 train:
   epochs: 300
   patience: 30
@@ -38,4 +38,4 @@ train:
   weight_decay: 0.0001
   sampler: none
   max_train_samples: null
-output_dir: results/runs_qlstm_ideas
+output_dir: results/runs_qlstm_ideas_n4

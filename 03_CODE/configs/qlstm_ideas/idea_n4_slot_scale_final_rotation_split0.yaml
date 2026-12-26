@@ -1,4 +1,4 @@
-experiment: idea_final_rotation_split0
+experiment: idea_n4_slot_scale_final_rotation_split0
 seed: 42
 evaluate_test: false
 runtime:
@@ -24,7 +24,7 @@ model:
   rot_order: rz_ry
   memory_axis: RX
   entangler: chain
-  gate_range: learned
+  gate_range: slot
   init_std: 1.0
   simulator: statevector
   angle_map: arctan
@@ -38,4 +38,4 @@ train:
   weight_decay: 0.0001
   sampler: none
   max_train_samples: null
-output_dir: results/runs_qlstm_ideas
+output_dir: results/runs_qlstm_ideas_n4

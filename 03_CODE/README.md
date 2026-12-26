@@ -21,12 +21,8 @@ Outputs go to `results/runs/<experiment>_s<seed>/` (metrics.json, history.csv, c
 Runs use 1 CPU thread and deterministic torch settings (recorded in metrics.json).
 
 ## Run on a second computer
-Clone the repository, put `UCI HAR Dataset/` in the project root, install the requirements in `03_CODE` and run the tests. Then, for example:
-
-    python scripts/run_grid.py --dir qrnn_ablation --jobs 4                 # 35 runs
-    python scripts/run_grid.py --dir qlstm_ideas --pattern 'chen_*' --jobs 4   # 5 runs, original QLSTM circuit
-Finished runs are skipped, so an interrupted grid can simply be started again. Give each computer different `--dir` / `--pattern`
-values, keep every comparison on one computer, and copy the new folders of `results/` back. Do not compare training times across computers.
+See `../02_DOCUMENTATION/SECOND_PC.md` (setup on Windows, jobs, branch `pc2-results`). Keep every comparison on one computer
+and do not compare training times across computers.
 
 ## GPU (optional, CUDA)
     pip install torch --index-url https://download.pytorch.org/whl/cu124   # CUDA build (pick the one for your driver)

@@ -55,6 +55,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - **Results of 2026-12-26 (PROJECT_LOG 6.15-6.18):** best QLSTM = RT with 8 qubits, T=32: 91.6 +- 1.6 (188 params), a tie with the LSTM of the same size
   (91.2 +- 3.2, 180). 15-seed ablation at n=4: second layer +5.0, arctan +4.0, RZ first +3.3; re-uploading, start angles and RX memory show no clear effect.
   QRNN improved: 70.8 (4 qubits) / 72.4 (8). Circuit ideas, original Chen circuit and QRNN ablation: code ready, not trained yet.
+- **Two computers:** the second PC (Windows) follows `02_DOCUMENTATION/SECOND_PC.md`, only trains, and pushes to the branch `pc2-results`, never to `main`.
 - **Current plan and next steps: ROADMAP section A3** (chronological, main/optional; deadline 4 January 2027). Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;
   `concat_linear` 4q/1 layer = 286 params (only 32 quantum).
 
