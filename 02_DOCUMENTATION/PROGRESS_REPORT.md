@@ -174,6 +174,22 @@ Longer sequences do not help the QLSTM, and the LSTM is ahead on every seed at e
 The QLSTM underfits compared with the LSTM, and its result depends strongly on the starting weights. Both models overfit after their best epoch; early stopping limits it.
 Possible causes (not tested yet): limited circuit outputs, a hard optimisation landscape, small size, few training people. Details in PROJECT_LOG 6.13.
 
+### 7.8 Number of qubits (T=16, 5 seeds)
+| Qubits = features = hidden | Params | Seeds 42 / 7 / 123 / 2024 / 99 | Accuracy | Macro-F1 | AUC | Loss train / val | Gates, depth | Min per run |
+|---|---|---|---|---|---|---|---|---|
+| 4 | 100 | 89.6 / 81.8 / 81.5 / 86.0 / 83.0 | 84.4 +- 3.1 | 83.8 +- 3.1 | 0.978 | 0.34 / 0.44 | 38, 13 | 18.6 |
+| 6 | 144 | 85.7 / 90.0 / 90.1 / 87.8 / 86.6 | **88.0 +- 1.8** | 87.4 +- 1.9 | 0.986 | 0.27 / 0.34 | 58, 15 | 31.1 |
+| 8 | 188 | 85.2 / 88.8 / 88.0 / 91.4 / 88.0 | **88.3 +- 2.0** | 87.9 +- 2.1 | 0.985 | 0.24 / 0.35 | 78, 17 | 77.2 |
+
+| Features | QLSTM RT | LSTM hidden 2 | LSTM hidden 3 (closest size) | LSTM, same hidden size |
+|---|---|---|---|---|
+| 4 | 84.4 +- 3.1 (100) | 81.7 +- 4.2 (82) | not run (132) | 89.9 +- 0.9 (190) |
+| 6 | 88.0 +- 1.8 (144) | 85.1 +- 1.8 (98) | **91.7 +- 1.8 (156)** | 95.4 +- 0.5 (378) |
+| 8 | 88.3 +- 2.0 (188) | 88.3 +- 3.1 (114) | **91.0 +- 1.2 (180)** | 95.3 +- 1.2 (630) |
+
+6 qubits is as good as 8 at a much lower cost. At almost equal size (hidden 3), the LSTM is about 3 to 4 points better, and the LSTM with the same memory about 7.
+More qubits also means more features, memory and parameters, so the gain cannot be credited to the qubits alone.
+
 ## 8. The formula for the circuit
 Before the CNOTs the qubits are independent, and the CNOT chain multiplies their values: output k = s_0 * s_1 * ... * s_k. We compute this directly
 instead of simulating every gate. Outputs and gradients match PennyLane in our tests, and the 5 trained models give the same prediction for all 1,801 validation
@@ -232,7 +248,7 @@ Selection rule fixed in advance: within about 2 points, take the version with fe
 - The pilot is a single seed. At lr 0.01 version A varies a lot between seeds (68.7 to 86.6); RT less (81.5 to 89.6).
 - RT was selected among 7 versions on the validation people.
 - Only two learning rates were tried.
-- No QLSTM results yet for T = 32, 64 or for 6 and 8 qubits.
+- T = 32 and 64 were only run with 4 qubits; 6 and 8 qubits only at T = 16.
 
 ## 11. What is next
 1. Done: final design frozen (RT).

@@ -38,10 +38,15 @@ LSTM: lr 0.01 (better in all 12 comparisons, 2026-12-25). QLSTM: 0.01 as well (7
    - [x] angle scaling 81.5, arctan (T) 80.1, both 78.5
    - [x] re-uploading alone 80.0, with arctan (RT) 84.4
    - not run: C (W layer) with its two controls
-6. [ ] Final design at other sizes: [x] `handout` row (T=16, n=4): 51.2 +- 0.4; [x] RT at T = 32 and 64 (n=4): 81.0 +- 2.0 and 83.1 +- 4.4 (PROJECT_LOG 6.13); [ ] RT with n = 8 and 6 (T=16), timed (PROJECT_LOG 7), not started
+6. [x] Final design at other sizes: [x] `handout` row (T=16, n=4): 51.2 +- 0.4; [x] RT at T = 32 and 64 (n=4): 81.0 +- 2.0 and 83.1 +- 4.4 (PROJECT_LOG 6.13); [x] RT with n = 6 and 8 (T=16): 88.0 +- 1.8 and 88.3 +- 2.0; [x] LSTM hidden 3 (156 / 180 params): 91.7 and 91.0 (PROJECT_LOG 6.14)
 7. [ ] Ablation: RT minus one change at a time (T=16, n=4; without arctan = R and without re-uploading = T are done)
 8. [ ] QRNN, `concat_linear`, barren plateaus, noise study
-9. [ ] Final test evaluation, once, all models frozen
+   - [ ] training time per epoch, each model measured alone (LSTM, QRNN, QLSTM 4 and 8 qubits; our simulator and PennyLane)
+   - [ ] IMDB-64 after the QRNN (optional)
+9. [ ] Final test evaluation, once, all models frozen:
+   - [ ] fix the number of epochs per model from the development runs (proposed: median best epoch over the 5 seeds; to be agreed)
+   - [ ] retrain every final model on train + validation people (21), preprocessing refitted on them, no early stopping, 5 seeds
+   - [ ] evaluate once on the 9 test people
 
 ## B. Near future: the QLSTM ladder and its fair comparisons
 All at T = 16, 4 PCA features, hidden 4, 4 qubits, 1 layer unless stated.

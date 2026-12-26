@@ -18,6 +18,9 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - Never add a co-author or Claude attribution line to commits or PRs. Commit/push only when asked.
 - Follow the PDF skeleton first, then add our own modifications as clearly labelled steps.
 - Test set is used ONCE at the end for all frozen models (`evaluate_test: true`); develop on validation only.
+- Final protocol (agreed 2026-12-25): validation people are used for all design choices; once everything is frozen, retrain every final model
+  (QLSTM, LSTM, QRNN) on train + validation people (21), then test once on the 9 test people. No early stopping there: fix the number of epochs
+  beforehand from the development runs (proposed rule: median best epoch over the 5 seeds, per model; not agreed yet). Refit the preprocessing on the 21 people.
 - Scope: everything in the PDF except the IBM hardware run (replace by a simulated noise study).
 
 ## Decisions already made
@@ -44,6 +47,8 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
   config `configs/qlstm_design/qlstm_RT_T16_n4_lr0.01.yaml`). 1-layer version: T = `improved` + arctan, 68 params, 80.1 +- 1.1. PROJECT_LOG 6.11.
   Handout version with the same settings: 51.2 +- 0.4 (62 params, 5 seeds), the "before" row.
   RT at T=32: 81.0 +- 2.0, T=64: 83.1 +- 4.4 (no gain from longer sequences; T=16 stays the main setting). PROJECT_LOG 6.13.
+  RT with 6 / 8 qubits (T=16): 88.0 +- 1.8 (144 params) / 88.3 +- 2.0 (188). LSTM hidden 3, almost the same size: 91.7 (156, F=6) / 91.0 (180, F=8),
+  so no parameter-efficiency claim. PROJECT_LOG 6.14.
 - `simulator: statevector` = exact batched simulator for 2+ layers. `simulator: formula` = exact closed form of the 1-layer circuit, far faster than PennyLane (default stays `pennylane`);
   identical predictions on the 5 trained models.
 - **Current plan and next steps: ROADMAP section A2.** Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;

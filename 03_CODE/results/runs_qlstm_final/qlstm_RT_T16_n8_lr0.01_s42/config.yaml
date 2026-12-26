@@ -1,0 +1,39 @@
+data:
+  n_features: 8
+  n_steps: 16
+  name: har
+  root: ../UCI HAR Dataset
+  split_seed: 42
+  use_pca: true
+  val_size: 0.2
+evaluate_test: false
+experiment: qlstm_RT_T16_n8_lr0.01
+model:
+  angle_map: arctan
+  encoding: paper
+  entangler: chain
+  gate_range: learned
+  hidden_size: 8
+  init_std: 1.0
+  memory_axis: RX
+  n_layers: 2
+  n_qubits: 8
+  readout: all
+  reupload: true
+  rot_order: rz_ry
+  simulator: statevector
+  type: qlstm
+output_dir: results/runs_qlstm_final
+runtime:
+  deterministic: true
+  device: cpu
+  threads: 1
+seed: 42
+train:
+  batch_size: 64
+  epochs: 300
+  lr: 0.01
+  max_train_samples: null
+  patience: 30
+  sampler: none
+  weight_decay: 0.0001

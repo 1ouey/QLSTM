@@ -298,6 +298,33 @@ RT, 4 qubits, 100 params, lr 0.01, batch 64, up to 300 epochs, patience 30, vali
 - Possible causes, not tested: limited circuit outputs (fixed combinations of sines/cosines, values in [-1, 1]), hard optimisation landscape, small size (100 params),
   few training people, noisy model selection on 5 validation people. Possible checks: 6 and 8 qubits (size), gradient variance study (landscape), more seeds.
 
+### 6.14 Final QLSTM with 4, 6 and 8 qubits, and size-matched LSTMs (2026-12-26)
+T=16, lr 0.01, batch 64, up to 300 epochs, patience 30, 5 seeds, validation only. `results/runs_qlstm_final/`, `results/runs_lstm_twins/*_h3_*`.
+
+| Qubits = features = hidden | Params | Seeds 42 / 7 / 123 / 2024 / 99 | Accuracy | Macro-F1 | AUC | Loss train / val | Gates, depth | Min per run |
+|---|---|---|---|---|---|---|---|---|
+| 4 | 100 | 89.6 / 81.8 / 81.5 / 86.0 / 83.0 | 84.4 +- 3.1 | 83.8 +- 3.1 | 0.978 | 0.34 / 0.44 | 38, 13 | 18.6 |
+| 6 | 144 | 85.7 / 90.0 / 90.1 / 87.8 / 86.6 | **88.0 +- 1.8** | 87.4 +- 1.9 | 0.986 | 0.27 / 0.34 | 58, 15 | 31.1 |
+| 8 | 188 | 85.2 / 88.8 / 88.0 / 91.4 / 88.0 | **88.3 +- 2.0** | 87.9 +- 2.1 | 0.985 | 0.24 / 0.35 | 78, 17 | 77.2 |
+
+Accuracy against the LSTMs with the same features (parameters in brackets):
+
+| Features | QLSTM RT | LSTM hidden 2 | LSTM hidden 3 (closest size) | LSTM, same hidden size |
+|---|---|---|---|---|
+| 4 | 84.4 +- 3.1 (100) | 81.7 +- 4.2 (82) | not run (132) | 89.9 +- 0.9 (190) |
+| 6 | 88.0 +- 1.8 (144) | 85.1 +- 1.8 (98) | **91.7 +- 1.8 (156)** | 95.4 +- 0.5 (378) |
+| 8 | 88.3 +- 2.0 (188) | 88.3 +- 3.1 (114) | **91.0 +- 1.2 (180)** | 95.3 +- 1.2 (630) |
+
+- 4 -> 6 qubits: +3.6 (standard error of the paired difference 2.3, better on 4 of 5 seeds). 6 -> 8: +0.3 (1.0), no gain. 6 qubits is the best compromise.
+- Features, memory and parameters grow with the qubits, so the gain cannot be credited to the qubits alone.
+- **At almost equal size the LSTM is better:** hidden 3 is ahead of RT by 3.7 points at 6 features (all 5 seeds; standard error 1.4) and by 2.7 at 8 (4 of 5 seeds; 1.3).
+  So the QLSTM does not use its parameters better than an LSTM. Do not claim an advantage in parameter efficiency.
+- LSTM hidden 3 seeds: F=6 94.0 / 92.9 / 91.4 / 88.6 / 91.6 (macro-F1 91.4); F=8 91.4 / 91.0 / 89.5 / 90.2 / 92.9 (macro-F1 90.8).
+- Underfitting falls with size (training loss 0.34 -> 0.27 -> 0.24); the validation loss stops improving from 6 to 8.
+- Seed 42 is the only seed that does worse with more qubits; at 8 qubits it peaks at epoch 9 and then overfits.
+- Simulator check: the 15 trained RT models at T=16 (4, 6, 8 qubits) give the same predictions in our simulator and in PennyLane (0 of 1,801 differ for each model; largest output difference 5e-5).
+- Times come from up to 4 parallel runs with our simulator; measure each model alone, and also in PennyLane, for the final table.
+
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
   Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.
