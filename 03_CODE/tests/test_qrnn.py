@@ -1,0 +1,107 @@
+"""Tests of the handout and improved QRNN (pytest-compatible, or run: python tests/test_qrnn.py)."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import numpy as np  # noqa: E402
+import pennylane as qml  # noqa: E402
+import torch  # noqa: E402
+
+from src.models.factory import build_model, count_params  # noqa: E402
+from src.utils import load_config  # noqa: E402
+
+
+def make(name, n=4, seed=0, **overrides):
+    cfg = load_config(ROOT / "configs" / "qrnn" / f"qrnn_{name}_T16_n{n}_lr0.01.yaml")
+    cfg["model"].update(overrides)
+    torch.manual_seed(seed)
+    return build_model(cfg).double()
+
+
+def data(n=4, steps=5):
+    torch.manual_seed(1)
+    return torch.randn(8, steps, n, dtype=torch.float64)
+
+
+def listing_step(x_t, h_prev, theta):
+    """Handout Project 11, listing 5 (qrnn_step), same operations."""
+    n_qubits = 4
+
+    @qml.qnode(qml.device("default.qubit", wires=n_qubits))
+    def circuit():
+        for i in range(n_qubits):
+            qml.RY(x_t[i], wires=i)
+            qml.RY(h_prev[i], wires=i)
+        for i in range(n_qubits):
+            qml.RX(theta[i, 0], wires=i)
+            qml.RY(theta[i, 1], wires=i)
+        for i in range(n_qubits - 1):
+            qml.CNOT(wires=[i, i + 1])
+        return [qml.expval(qml.PauliZ(i)) for i in range(n_qubits)]
+    return np.array(circuit())
+
+
+def test_handout_matches_listing():
+    m, x = make("handout"), data()
+    theta = m.vqc.weights[0].detach().numpy()
+    h = x.new_zeros(8, 4)
+    for t in range(5):
+        h = m.step(x[:, t], h)
+    for b in range(3):
+        ref = np.zeros(4)
+        for t in range(5):
+            ref = listing_step(x[b, t].numpy(), ref, theta)
+        assert np.allclose(h[b].detach(), ref, atol=1e-10)
+
+
+def test_improved_uses_the_qlstm_circuit():
+    """Same weights -> same output as a gate circuit of the final QLSTM, taken from its real config."""
+    cfg = load_config(ROOT / "configs" / "qlstm_design" / "qlstm_RT_T16_n4_lr0.01.yaml")
+    q, m = build_model(cfg).double().cell, make("improved")
+    with torch.no_grad():
+        q.vqc["c"].weights.copy_(m.vqc.weights)
+    x, h = data()[:, 0], data()[:, 1] / 4
+    assert torch.allclose(m.step(x, h), q._gate("c", torch.cat([x, h], -1)), atol=1e-12)
+
+
+def test_sizes_and_live_weights():
+    for name, n, params in (("handout", 4, 38), ("handout", 8, 70), ("improved", 4, 46), ("improved", 8, 86)):
+        m = make(name, n)
+        assert count_params(m) == params
+        m(data(n)).square().sum().backward()
+        assert (m.vqc.weights.grad.abs() > 1e-12).all()             # no dead weights
+
+
+def test_statevector_equals_pennylane():
+    for name, n, steps in (("handout", 4, 5), ("improved", 4, 5), ("handout", 8, 2), ("improved", 8, 2)):
+        res = []
+        for sim in ("pennylane", "statevector"):
+            m, x = make(name, n, simulator=sim), data(n, steps).requires_grad_()
+            out = m(x)
+            out.square().sum().backward()
+            res.append([out.detach(), x.grad] + [p.grad for p in m.parameters()])
+        for a, b in zip(*res):
+            assert torch.allclose(a, b, atol=1e-10), (name, n)
+
+
+def test_initial_weights():
+    w = torch.cat([make("handout", 8, s).vqc.weights.flatten() for s in range(20)])
+    assert w.min() >= 0 and w.max() <= 2 * torch.pi and abs(w.mean() - torch.pi) < 0.4      # as in the listing
+
+
+def test_invalid_options_are_rejected():
+    for bad in ({"rot_order": "x"}, {"init": "x"}, {"angle_map": "x"}, {"simulator": "formula"}, {"hidden_size": 6}):
+        try:
+            make("improved", **bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted {bad}")
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

@@ -13,12 +13,12 @@ train with Adam + cross-entropy; compare with a classical LSTM on the same data;
 ("wall-clock per epoch") and circuit depth ("number of gates per circuit" in the handout's metric table).
 
 Extensions listed: QLSTM vs QRNN vs LSTM; ablation on qubits (4, 6, 8); ablation on time steps (16, 32, 64);
-IBM hardware run (we replace it by a simulated noise study); barren-plateau analysis (gradient variance vs qubits).
+IBM hardware run (small classification-only run after the simulated noise study, decided 2026-12-26); barren-plateau analysis (gradient variance vs qubits).
 General rule in the handout: compare with a classical baseline, a trivial (majority-class) baseline, and the model at
 different sizes; "the delta is what matters, not the raw accuracy". The handout is silent about batch size, learning rate,
 epochs, seeds, GPU/CPU, and the hidden size of the classical LSTM, so those choices are ours and must be justified in the report.
 
-Scope decision: everything in the handout except the IBM hardware run.
+Scope decision: everything in the handout, including a small IBM hardware run (changed 2026-12-26).
 
 ## 2. Working rules agreed
 - Follow the handout's code skeleton first; then add our own modifications one at a time, each labelled and measured.
@@ -324,6 +324,50 @@ Accuracy against the LSTMs with the same features (parameters in brackets):
 - Seed 42 is the only seed that does worse with more qubits; at 8 qubits it peaks at epoch 9 and then overfits.
 - Simulator check: the 15 trained RT models at T=16 (4, 6, 8 qubits) give the same predictions in our simulator and in PennyLane (0 of 1,801 differ for each model; largest output difference 5e-5).
 - Times come from up to 4 parallel runs with our simulator; measure each model alone, and also in PennyLane, for the final table.
+
+### 6.15 6 and 8 qubits at 32 and 64 time steps (2026-12-26); `results/runs_qlstm_final/`, validation, 5 seeds
+| Qubits (params) | T=16 | T=32 | T=64 |
+|---|---|---|---|
+| 4 (100) | 84.4 +- 3.1 | 81.0 +- 2.0 | 83.1 +- 4.4 |
+| 6 (144) | 88.0 +- 1.8 | 87.5 +- 4.3 | 87.7 +- 2.9 |
+| 8 (188) | 88.3 +- 2.0 | **91.6 +- 1.6** (F1 91.3) | 89.8 +- 1.5 |
+
+Best QLSTM: 8 qubits, T=32. LSTM of the same size (hidden 3, 8 features, T=32, 180 params): 91.2 +- 3.2, so a tie; the LSTM with hidden 8 (630 params) gets 96.2.
+LSTM hidden 3 with 4 features, T=16 (132 params): 87.8 +- 2.3, against 84.4 for the 4-qubit QLSTM (100 params).
+
+### 6.16 Ablation of the final design (2026-12-26), T=16, 4 qubits; `results/runs_qlstm_ablation/` (5 seeds), `results/runs_qlstm_seeds/` (10 more)
+| Version | 5 seeds | 15 seeds | Full minus this version, paired by seed (95% interval) |
+|---|---|---|---|
+| Full RT | 84.4 +- 3.1 | 84.9 +- 2.6 | |
+| Readout of qubit 0 only | 66.4 +- 3.3 | - | 18.0 |
+| Fixed gate range | 76.8 +- 4.1 | - | 7.6 |
+| One layer (T) | 80.1 +- 1.1 | 79.8 +- 2.2 | +5.0 (2.6 to 7.5) |
+| No arctan (R) | 80.0 +- 2.3 | 80.9 +- 2.6 | +4.0 (1.5 to 6.5) |
+| RY before RZ | 81.4 +- 2.3 | 81.6 | +3.3 (1.4 to 5.2) |
+| RY for the memory | 82.8 +- 3.7 | 83.8 | +1.0 (-1.3 to 3.3), not shown |
+| Small start angles | 85.3 +- 0.3 | 84.8 | +0.1 (-2.0 to 2.2), no effect |
+| 2 layers, data encoded once | 85.9 +- 1.5 | 85.6 +- 2.8 | -0.7 (-3.2 to 1.9), no effect |
+
+- The gain of the second layer comes from the extra trained layer, not from re-uploading the data.
+- Small start angles looked steadier with 5 seeds; this disappeared with 15.
+- The design was chosen on the same validation people, so these gaps are "well supported", not proven.
+
+### 6.17 QRNN (2026-12-26); `results/runs_qrnn/`, code `src/quantum/qrnn.py`, T=16, validation, 5 seeds
+| Version | 4 qubits | 8 qubits |
+|---|---|---|
+| Handout (Project 11, listing 5) | 52.8 +- 5.8 (38 params) | 67.8 +- 2.7 (70) |
+| Improved (one circuit of RT, no gates) | 70.8 +- 2.2 (46) | 72.4 +- 1.4 (86) |
+
+Training and validation losses are nearly equal: it underfits. Two runs reached the 300-epoch limit.
+The qubits are measured at every step, so the memory is classical (to be said in the report).
+
+### 6.18 Circuit ideas and the original circuit (2026-12-26): code ready and tested, **not trained yet**
+- `configs/qlstm_ideas/idea_*` (8 versions x 2 inner splits of the 16 training people x 3 seeds = 48 runs; the validation people are not used):
+  two features per qubit, reading Z and X, strength per slot, final rotation, RZ(arctan x^2), and two combinations. See `IMPROVEMENTS.md`.
+  Rule: keep an idea only if it gains at least 2 points on both splits, then confirm on the usual split with new seeds.
+- `chen_T16_f4_h4`: circuit of the original QLSTM paper (`src/quantum/chen.py`, 8 qubits, 6 circuits, 270 params), 5 seeds.
+- `configs/qrnn_ablation/`: improved QRNN minus one change at a time (7 versions x 5 seeds = 35 runs).
+- Outputs and gradients checked against PennyLane (`tests/test_ideas.py`; outputs only for the original circuit).
 
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.

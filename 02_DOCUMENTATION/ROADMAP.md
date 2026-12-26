@@ -1,6 +1,6 @@
 # Roadmap: what is done, what is next
 
-Written 2026-12-20, updated 2026-12-25. Details and numbers behind the "done" items are in `PROJECT_LOG.md`.
+Written 2026-12-20, updated 2026-12-26. Details and numbers behind the "done" items are in `PROJECT_LOG.md`.
 Rules that apply to every step: discuss designs before training; validation only during development; test set once at the end;
 mean +- std over seeds; parameter counts next to every accuracy; no co-author lines in commits.
 
@@ -14,11 +14,12 @@ mean +- std over seeds; parameter counts next to every accuracy; no co-author li
 | LSTM twins for 6 and 8 qubits, and hidden 2                           | done (PROJECT_LOG 5.4)                                                                                      |
 | QLSTM `handout` and `improved` (`configs/qlstm/`), `concat_linear`    | implemented and tested; final design RT 84.4 +- 3.1% (5 seeds); handout 51.2 +- 0.4% (5 seeds) |
 | Optional CUDA support                                                 | dropped (2026-12-22): everything runs on the laptop CPU                                                     |
-| QLSTM results, QRNN, classical-swap, ablations, barren plateau, noise | not started                                                                                                 |
+| QLSTM sizes (4/6/8 qubits x T = 16/32/64) and ablation of RT           | done on validation, 5 seeds; best: 8 qubits, T=32, 91.6 +- 1.6%                                             |
+| QRNN, classical-swap, barren plateau, noise                           | not started, see section A3                                                                                 |
 | Final test evaluation                                                 | not started (deliberately)                                                                                  |
 | Report, technical documentation, slides, demo, packaging              | not started (about half of the grade)                                                                       |
 
-## A2. Current plan (2026-12-22, takes priority over sections B and C where they differ)
+## A2. Models, settings and finished steps (takes priority over sections B and C where they differ; remaining work: section A3)
 **Models.** RT (`improved` + re-uploading + arctan) is the main QLSTM; T (`improved` + arctan) is the 1-layer version the handout asks for. `handout` stays in the results and report as one reference row (4 qubits, T=16, 5 seeds) and is
 not used in the ablations. Classical side: matching LSTMs; QRNN to do. `concat_linear` is an extra.
 
@@ -39,14 +40,75 @@ LSTM: lr 0.01 (better in all 12 comparisons, 2026-12-25). QLSTM: 0.01 as well (7
    - [x] re-uploading alone 80.0, with arctan (RT) 84.4
    - not run: C (W layer) with its two controls
 6. [x] Final design at other sizes: [x] `handout` row (T=16, n=4): 51.2 +- 0.4; [x] RT at T = 32 and 64 (n=4): 81.0 +- 2.0 and 83.1 +- 4.4 (PROJECT_LOG 6.13); [x] RT with n = 6 and 8 (T=16): 88.0 +- 1.8 and 88.3 +- 2.0; [x] LSTM hidden 3 (156 / 180 params): 91.7 and 91.0 (PROJECT_LOG 6.14)
-7. [ ] Ablation: RT minus one change at a time (T=16, n=4; without arctan = R and without re-uploading = T are done)
-8. [ ] QRNN, `concat_linear`, barren plateaus, noise study
-   - [ ] training time per epoch, each model measured alone (LSTM, QRNN, QLSTM 4 and 8 qubits; our simulator and PennyLane)
-   - [ ] IMDB-64 after the QRNN (optional)
-9. [ ] Final test evaluation, once, all models frozen:
-   - [ ] fix the number of epochs per model from the development runs (proposed: median best epoch over the 5 seeds; to be agreed)
-   - [ ] retrain every final model on train + validation people (21), preprocessing refitted on them, no early stopping, 5 seeds
-   - [ ] evaluate once on the 9 test people
+7. [x] Ablation: RT minus one change at a time (T=16, n=4; full RT 84.4 +- 3.1): readout of qubit 0 only 66.4 +- 3.3; fixed gates 76.8 +- 4.1;
+   RY before RZ 81.4 +- 2.3; RY for memory 82.8 +- 3.7; small start angles 85.3 +- 0.3; without arctan (R) 80.0; without re-uploading (T, 1 layer) 80.1
+8. [x] RT with n = 6 and 8 at longer sequences: n=6 87.5 +- 4.3 (T=32), 87.7 +- 2.9 (T=64); n=8 **91.6 +- 1.6** (T=32), 89.8 +- 1.5 (T=64)
+
+Everything else is in section A3.
+
+## A3. Remaining plan in chronological order (2026-12-26, deadline 4 January 2027)
+Each step is still agreed with the user before it starts. **[main]** = needed for the handout or for our main claims; **[optional]** = extra, dropped first if we fall behind.
+The dates are targets.
+
+**26 December: short checks on the QLSTM**
+1. [x] [main] LSTM hidden 3 with 8 features, T=32 (180 params): same-size comparison for the best QLSTM
+2. [x] [main] Two layers without re-uploading (T=16, n=4): is the gain from re-uploading or from the extra weights? Needs a small code option, checked against PennyLane
+3. [x] [optional] 10 more seeds (15 in total) for RT and for RT without RZ first / RX memory / large start angles: are the small effects real?
+4. [x] [optional] LSTM hidden 3 with 4 features, T=16 (132 params): same-size comparison for the 4-qubit QLSTM
+5. [x] [main] Record the results of 26 December in PROJECT_LOG and CLAUDE.md; commit and push when the user asks
+
+**26-27 December: QRNN**
+6. [x] [main] QRNN: agree on the design, implement, test, train (5 seeds)
+
+6b. [ ] [main] Screening of the circuit ideas (48 runs), code ready, PROJECT_LOG 6.18
+6c. [ ] [main] Original (Chen) circuit as a reference, 5 seeds; QRNN ablation, 35 runs (candidates for the second PC)
+
+**27-28 December: is the quantum part useful?**
+7. [ ] [main] Classical-swap control: replace each circuit by a small classical block with the same inputs and outputs
+8. [ ] [optional] `concat_linear` (286 params, 32 quantum), T=16, 4 qubits
+9. [ ] [optional] Qubits alone: `concat_linear` with 4 / 6 / 8 qubits, features and hidden size fixed at 4
+10. [ ] [optional] Layer study: 1 to 5 layers at 4 qubits, T=16
+11. [ ] [optional] 1-layer version (T) with 6 and 8 qubits, T=16
+12. [ ] [optional] Small start angles with 8 qubits, T=32 (overnight): is training steadier there too?
+
+**28 December: how reliable and general are the results?**
+13. [ ] [optional] Cross-validation by person (5 folds), 4-qubit RT and its LSTM
+14. [ ] [optional] Less training data (25 / 50 / 100%), QLSTM and same-size LSTM
+15. [ ] [optional] Data augmentation, both models
+16. [ ] [optional] Patience 100 on a few runs: does early stopping cut the QLSTM short?
+17. [ ] [main] Training time per epoch, each model measured alone (LSTM, QRNN, QLSTM 4 and 8 qubits; our simulator and PennyLane)
+18. [ ] [main] Barren plateaus: gradient variance against the number of qubits and layers
+
+**28-29 December: noise**
+19. [ ] [main] Simulated noise on the trained models, no retraining: gate noise, readout error, limited shots; 4 qubits first, on validation people
+20. [ ] [optional] Same study for 1 layer against 2 layers, and for 8 qubits if fast enough
+21. [ ] [optional] Training with noise (slow; a small test only)
+21b. [ ] [main] IBM Quantum run (handout extension "run on IBM Quantum and report noise"), decided 2026-12-26. Classification only, with the 4-qubit model
+    trained in simulation; free plan, about 10 minutes of quantum time. Test the code on a noisy simulator first. Then A: about 100 single time steps
+    (about 40 s), real against simulated circuit outputs; B: 20 full validation recordings (16 jobs in a row, about 2.5 min), agreement with the simulator.
+    Do it by 30 December because of the queue. The IBM key never goes into the repository or the chat
+
+**29 December: freeze**
+22. [ ] [main] Freeze all models. Decide: which models and sizes go to the final test, start angles (default: keep the current design), number of epochs per model
+    (proposed: median best epoch over the 5 seeds; to be agreed)
+
+**29-30 December: final evaluation**
+23. [ ] [main] Retrain every final model on train + validation people (21), preprocessing refitted on them, no early stopping, 5 seeds (overnight)
+24. [ ] [main] Evaluate once on the 9 test people
+
+**30 December - 1 January: analysis and report**
+25. [ ] [main] Error analysis (confusion matrices, accuracy per person) and all figures
+26. [ ] [optional] Statistical comparison of the models, seed by seed
+27. [ ] [main] Report (15-20 pages, at least 10 references, "Tools used" section)
+28. [ ] [optional] IMDB with 64 tokens, in the background, only if everything above is done
+
+**2-3 January: other deliverables**
+29. [ ] [main] Technical documentation (8-12 pages)
+30. [ ] [main] Slides (10-15) and defense preparation
+31. [ ] [main] Demo video (3-5 min)
+32. [ ] [main] Packaging: folder, `.rar`, new USB drive, checklist
+
+**4 January: deadline**
 
 ## B. Near future: the QLSTM ladder and its fair comparisons
 All at T = 16, 4 PCA features, hidden 4, 4 qubits, 1 layer unless stated.
@@ -93,7 +155,7 @@ Cell cost reference: PROJECT_LOG section 7.
 
 **Further analyses (handout extensions and our additions)**
 - Barren plateaus: gradient variance vs qubits (e.g. 2-10) and layers, random initialisation, local vs global cost.
-- Simulated noise (replaces the IBM hardware run): depolarising and readout errors on trained circuits (PennyLane `default.mixed`, or Qiskit Aer noise models);
+- Simulated noise (before the small IBM run, step 21b): depolarising and readout errors on trained circuits (PennyLane `default.mixed`, or Qiskit Aer noise models);
   evaluate on a validation subset at several noise levels. Qiskit transpilation can give hardware-realistic circuit depth for the report.
 - Gate-scale (S2) as a labelled modification; initialisation scale and learning rate as small checks.
 - Optional speed work: a PyTorch simulator specialised to our ansatz, validated against PennyLane, final numbers computed through PennyLane.
@@ -111,7 +173,7 @@ Cell cost reference: PROJECT_LOG section 7.
    - Ethics / limitations section (NISQ noise, scalability). 5 points. Declare any use of ChatGPT-like tools in a "Tools used" section; cite all borrowed code.
    - Packaging on a new flash drive: folder `PROJECT_<GroupNumber>_<ProjectTitle>/` with `01_REPORT ... 07_EXTRA` as in the handout, an uncompressed copy **and** a single `.rar`
      with identical content, README, `requirements.txt` with exact versions, `.ipynb` notebooks only and `.py` scripts only, Git history, presentation `.pdf` and `.pptx`, `demo_video.mp4`,
-     dataset links, 3-4 peer-evaluation PDFs, labelled drive, 18-item checklist (handout 4.3). Group work: submission in the January 2027 exam session (confirm the exact date).
+     dataset links, 3-4 peer-evaluation PDFs, labelled drive, 18-item checklist (handout 4.3). Group work: submission deadline 4 January 2027.
    - Colleagues will join later: group of 3 expects MVP + 1 extension, group of 4 MVP + 2 extensions; individual grades depend on Git contributions, so each member commits their own work.
 
 ## E. Risks

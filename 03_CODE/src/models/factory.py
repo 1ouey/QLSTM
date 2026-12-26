@@ -1,9 +1,12 @@
 """Build a model from the config dict."""
 from ..classical.lstm import SmallLSTM
+from ..quantum.chen import ChenQLSTM
 from ..quantum.qlstm_cell import QLSTMClassifier
+from ..quantum.qrnn import QRNNClassifier
 
-CIRCUIT_OPTIONS = ("readout", "rot_order", "memory_axis", "entangler", "reupload")
+CIRCUIT_OPTIONS = ("readout", "rot_order", "memory_axis", "entangler", "reupload", "extra_angle", "final_rotation")
 CELL_OPTIONS = CIRCUIT_OPTIONS + ("gate_range", "init_std", "simulator", "angle_map", "angle_scale")
+QRNN_OPTIONS = CIRCUIT_OPTIONS + ("init", "init_std", "simulator", "angle_map")
 
 
 def pick(m: dict, keys) -> dict:
@@ -21,6 +24,11 @@ def build_model(cfg: dict):
             n_qubits=m["n_qubits"], n_layers=m["n_layers"], encoding=m["encoding"],
             device=m.get("device", "default.qubit"), diff_method=m.get("diff_method", "backprop"),
             **pick(m, CELL_OPTIONS))
+    if m["type"] == "qlstm_chen":
+        return ChenQLSTM(d["n_features"], m["hidden_size"], n_layers=m["n_layers"], init_std=m["init_std"])
+    if m["type"] == "qrnn":
+        return QRNNClassifier(input_size=d["n_features"], hidden_size=m["hidden_size"], n_qubits=m["n_qubits"],
+                              n_layers=m["n_layers"], **pick(m, QRNN_OPTIONS))
     raise ValueError(f"unknown model type {m['type']!r}")
 
 

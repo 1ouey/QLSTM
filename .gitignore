@@ -16,6 +16,8 @@ __pycache__/
 # Model checkpoints and run outputs (keep metrics/configs if you want: remove these lines)
 *.pt
 *.pth
+# ... except the small weights of the finished runs (needed for the noise study)
+!03_CODE/results/**/model.pt
 03_CODE/results/runs/
 
 # Large media
@@ -23,5 +25,6 @@ __pycache__/
 
 # OS / editor
 .DS_Store
+.~lock.*
 .idea/
 .vscode/

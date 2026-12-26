@@ -12,7 +12,8 @@ FINAL = OUT.parent / "qlstm_final"
 def main():
     FINAL.mkdir(parents=True, exist_ok=True)
     ref = yaml.safe_load((OUT.parent / "qlstm_design" / "qlstm_RT_T16_n4_lr0.01.yaml").read_text())
-    sizes = [(32, 4), (64, 4), (16, 6), (16, 8)]  # (time steps, qubits = features = hidden)
+    sizes = [(32, 4), (64, 4), (16, 6), (16, 8),
+             (32, 6), (64, 6), (32, 8), (64, 8)]  # (time steps, qubits = features = hidden)
     for t, n in sizes:
         c = yaml.safe_load(yaml.safe_dump(ref))
         c["experiment"], c["data"]["n_steps"], c["output_dir"] = f"qlstm_RT_T{t}_n{n}_lr0.01", t, "results/runs_qlstm_final"

@@ -20,6 +20,8 @@ class FormulaVQC(nn.Module):
     def __init__(self, n_qubits, n_layers, encoding="concat_linear", init_std=0.1,
                  readout="all", rot_order="ry_rz", memory_axis="RY", entangler="chain", reupload=False):
         super().__init__()
+        if rot_order == "rx_ry":
+            raise ValueError("simulator='formula' does not support rot_order='rx_ry'; use 'statevector'")
         if n_layers != 1:
             raise ValueError("simulator='formula' is only exact for n_layers=1; use 'pennylane'")
         self.n_qubits, self.encoding, self.readout = n_qubits, encoding, readout

@@ -24,6 +24,13 @@ Design options tested on top of "improved":
     angle_scale  "fixed" -> "learned" : each angle is multiplied by a trainable factor (2n per circuit, starting at 1)
 
     reupload     False   -> True      : with n_layers >= 2, encode x and h again before every layer
+Ideas tested on top of the final design (2026-12-26, see IMPROVEMENTS.md):
+    extra_angle  "none" -> "features" : 2n input features, two per qubit: RY(x_i), RX(h_i), RZ(x_{n+i})
+                        -> "square"   : RZ(x_i^2) as a second view of the same feature (as Chen et al.; arctan(x^2) with arctan)
+                        -> "memory"   : with readout "zx", 2n memory slots: RX(h_i) from <Z_i>, RZ(h_{n+i}) from <X_i>
+    readout      "all"  -> "zx"       : measure Z and X on every qubit
+    gate_range   "learned" -> "slot"  : one k and b per memory slot, and one strength per slot for the candidate
+    final_rotation False -> True      : trainable RZ, RY on every qubit after the last CNOTs
 
 simulator="pennylane" (reference), "formula" (exact closed form, 1 layer only, see formula.py) or
 "statevector" (exact, any number of layers, see statevector.py).
@@ -44,18 +51,24 @@ class QLSTMCell(nn.Module):
     def __init__(self, input_size, hidden_size, n_qubits=4, n_layers=1,
                  encoding="concat_linear", device="default.qubit", diff_method="backprop",
                  readout="all", rot_order="ry_rz", memory_axis="RY", gate_range="fixed", init_std=0.1, entangler="chain",
-                 angle_map="none", angle_scale="fixed", reupload=False,
+                 angle_map="none", angle_scale="fixed", reupload=False, extra_angle="none", final_rotation=False,
                  simulator="pennylane"):
         super().__init__()
         self.hidden_size, self.encoding = hidden_size, encoding
         if encoding == "paper":
-            if not (input_size == hidden_size == n_qubits):
-                raise ValueError("paper encoding needs input_size == hidden_size == n_qubits")
+            if extra_angle not in ("none", "features", "square", "memory"):
+                raise ValueError(f"unknown extra_angle {extra_angle!r}")
+            if (extra_angle == "memory") != (readout == "zx"):
+                raise ValueError("readout='zx' and extra_angle='memory' go together")
+            if (input_size != n_qubits * (1 + (extra_angle == "features"))
+                    or hidden_size != n_qubits * (1 + (extra_angle == "memory"))):
+                raise ValueError("paper encoding needs input_size == hidden_size == n_qubits (input 2n for "
+                                 "extra_angle='features', hidden 2n for 'memory')")
         elif encoding != "concat_linear":
             raise ValueError(f"unknown encoding {encoding!r}")
-        elif readout != "all":
-            raise ValueError("concat_linear needs readout='all'")
-        if gate_range not in ("fixed", "learned", "linear"):
+        elif readout != "all" or extra_angle != "none" or final_rotation:
+            raise ValueError("concat_linear needs readout='all', no extra_angle, no final_rotation")
+        if gate_range not in ("fixed", "learned", "linear", "slot"):
             raise ValueError(f"unknown gate_range {gate_range!r}")
         if gate_range == "linear" and (encoding != "paper" or readout != "all"):
             raise ValueError("gate_range='linear' needs encoding='paper' and readout='all'")
@@ -66,6 +79,11 @@ class QLSTMCell(nn.Module):
             raise ValueError(f"unknown angle_scale {angle_scale!r}")
         if encoding != "paper" and (angle_map, angle_scale) != ("none", "fixed"):
             raise ValueError("angle_map and angle_scale need encoding='paper'")
+        if angle_scale == "learned" and extra_angle != "none":
+            raise ValueError("angle_scale='learned' is not available with extra_angle")
+        if simulator == "formula" and (extra_angle != "none" or final_rotation):
+            raise ValueError("simulator='formula' does not support extra_angle or final_rotation")
+        self.extra_angle, self.n_qubits = extra_angle, n_qubits
         self.simulator = simulator
         self.angle_map, self.angle_scale = angle_map, angle_scale
         if angle_scale == "learned":
@@ -73,6 +91,10 @@ class QLSTMCell(nn.Module):
         options = dict(readout=readout, rot_order=rot_order, memory_axis=memory_axis, entangler=entangler)
         if reupload:
             options["reupload"] = True
+        if extra_angle != "none":
+            options["extra_angle"] = extra_angle
+        if final_rotation:
+            options["final_rotation"] = True
         if simulator == "pennylane":
             def make():
                 return make_vqc_layer(n_qubits, n_layers, encoding, device, diff_method, init_std, **options)
@@ -92,6 +114,10 @@ class QLSTMCell(nn.Module):
         if gate_range == "learned":
             self.scale = nn.ParameterDict({g: nn.Parameter(torch.tensor(GATE_SCALE_INIT)) for g in "ifo"})
             self.bias = nn.ParameterDict({g: nn.Parameter(torch.tensor(b)) for g, b in GATE_BIAS_INIT.items()})
+        if gate_range == "slot":
+            self.scale = nn.ParameterDict({g: nn.Parameter(torch.full((hidden_size,), GATE_SCALE_INIT)) for g in "ifo"})
+            self.scale["c"] = nn.Parameter(torch.ones(hidden_size))
+            self.bias = nn.ParameterDict({g: nn.Parameter(torch.full((hidden_size,), b)) for g, b in GATE_BIAS_INIT.items()})
         if gate_range == "linear":
             # skip_init: no random numbers drawn, so the classifier starts the same as without W (same seed)
             self.mix = nn.ModuleDict({g: nn.utils.skip_init(nn.Linear, n_qubits, hidden_size) for g in GATES})
@@ -118,13 +144,18 @@ class QLSTMCell(nn.Module):
     def _open(self, g, z, raw=None):
         """Gate value in (0, 1) for g in i, f, o."""
         v = self._gate(g, z, raw)
-        if self.gate_range == "learned":
+        if self.gate_range in ("learned", "slot"):
             v = self.scale[g] * v + self.bias[g]
         return torch.sigmoid(v)
 
     def forward(self, x, state):
         h, c = state
-        z = torch.cat([x, h], dim=-1)
+        n = self.n_qubits
+        if self.encoding == "paper" and self.extra_angle != "none":          # [RY angles, RX angles, RZ angles]
+            extra = {"features": x[..., n:], "square": x ** 2, "memory": h[..., n:]}[self.extra_angle]
+            z = torch.cat([x[..., :n], h[..., :n], extra], dim=-1)
+        else:
+            z = torch.cat([x, h], dim=-1)
         raw = None
         if self.simulator == "statevector":                  # the four circuits in one batch
             raw = dict(zip(GATES, StatevectorVQC.run_all([self.vqc[g] for g in GATES],
@@ -132,7 +163,8 @@ class QLSTMCell(nn.Module):
         i = self._open("i", z, raw)
         f = self._open("f", z, raw)
         o = self._open("o", z, raw)
-        g = torch.tanh(self._gate("c", z, raw))
+        g = self._gate("c", z, raw)
+        g = torch.tanh(self.scale["c"] * g if self.gate_range == "slot" else g)
         c = f * c + i * g
         h = o * torch.tanh(c)
         return h, c

@@ -92,12 +92,22 @@ class HARSplits:
     preproc: HARPreprocessor
 
 
-def load_har_splits(root, n_steps=16, n_features=4, val_size=0.2, split_seed=42, use_pca=True) -> HARSplits:
-    """Subject-grouped train/val split of the official training set (no test access)."""
+def load_har_splits(root, n_steps=16, n_features=4, val_size=0.2, split_seed=42, use_pca=True,
+                    inner_split=None) -> HARSplits:
+    """Subject-grouped train/val split of the official training set (no test access).
+
+    inner_split = 0 or 1: the validation people are left out completely and 5 of the 16 training people (a different
+    5 for each value) take their place, so that new ideas can be compared without using the validation people."""
     root = Path(root)
     X, y, subj = _load_split(root, "train")
     tr, va = next(GroupShuffleSplit(1, test_size=val_size, random_state=split_seed)
                   .split(X, y, groups=subj))
+    if inner_split is not None:
+        if inner_split not in (0, 1):
+            raise ValueError("inner_split must be 0, 1 or null")
+        people = np.random.default_rng(split_seed).permutation(np.unique(subj[tr]))
+        select = np.isin(subj[tr], people[5 * inner_split:5 * inner_split + 5])
+        tr, va = tr[~select], tr[select]
     if np.intersect1d(subj[tr], subj[va]).size:
         raise RuntimeError("Subject leakage between train and validation")
     pre = HARPreprocessor(n_steps, n_features, use_pca).fit(X[tr])

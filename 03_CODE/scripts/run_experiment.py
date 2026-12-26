@@ -40,7 +40,7 @@ def main():
 
     root = resolve(d["root"])
     sp = load_har_splits(root, d["n_steps"], d["n_features"], d["val_size"], d["split_seed"],
-                         d.get("use_pca", True))
+                         d.get("use_pca", True), d.get("inner_split"))
     out = resolve(cfg["output_dir"]) / f"{cfg['experiment']}_s{seed}"
     out.mkdir(parents=True, exist_ok=True)
     result = {"experiment": cfg["experiment"], "seed": seed, "runtime": runtime,
@@ -72,13 +72,14 @@ def main():
         _, yv, pv, prv = predict(model, val_loader)
         result.update(n_params=n_params, train_seconds=secs, best_epoch=best_epoch,
                       epochs_run=len(hist), val=metrics(yv, pv, prv, sp.s_val))
-        if cfg["model"]["type"] == "qlstm":
+        if cfg["model"]["type"] in ("qlstm", "qrnn"):
             from src.quantum.circuits import circuit_stats
             m = cfg["model"]
             result["simulator"] = m.get("simulator", "pennylane")
-            result["circuit"] = circuit_stats(m["n_qubits"], m["n_layers"], m["encoding"],
+            result["circuit"] = circuit_stats(m["n_qubits"], m["n_layers"], m.get("encoding", "paper"),
                                               **pick(m, CIRCUIT_OPTIONS))
         if cfg.get("evaluate_test"):
+            assert d.get("inner_split") is None, "inner_split is for screening only"
             Xte, yte, ste = load_har_test(root, sp.preproc)
             _, yt, pt, prt = predict(model, make_loader(Xte, yte, 256))
             result["test"] = metrics(yt, pt, prt, ste)
