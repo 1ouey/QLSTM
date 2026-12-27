@@ -1,0 +1,41 @@
+experiment: idea_n6_read_zx_split0
+seed: 42
+evaluate_test: false
+runtime:
+  threads: 1
+  deterministic: true
+  device: cpu
+data:
+  name: har
+  root: ../UCI HAR Dataset
+  n_steps: 16
+  n_features: 6
+  use_pca: true
+  val_size: 0.2
+  split_seed: 42
+  inner_split: 0
+model:
+  type: qlstm
+  hidden_size: 12
+  n_qubits: 6
+  n_layers: 2
+  encoding: paper
+  readout: zx
+  rot_order: rz_ry
+  memory_axis: RX
+  entangler: chain
+  gate_range: learned
+  init_std: 1.0
+  simulator: statevector
+  angle_map: arctan
+  reupload: true
+  extra_angle: memory
+train:
+  epochs: 300
+  patience: 30
+  batch_size: 64
+  lr: 0.01
+  weight_decay: 0.0001
+  sampler: none
+  max_train_samples: null
+output_dir: results/runs_qlstm_ideas_n6

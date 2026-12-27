@@ -1,0 +1,92 @@
+{
+  "experiment": "idea_n6_final_rotation_split1",
+  "seed": 42,
+  "runtime": {
+    "threads": 1,
+    "deterministic": true,
+    "torch": "2.15.0+cpu",
+    "device": "cpu"
+  },
+  "data": {
+    "n_steps": 16,
+    "n_features": 6
+  },
+  "n_params": 192,
+  "train_seconds": 654.7315269999999,
+  "best_epoch": 7,
+  "epochs_run": 37,
+  "val": {
+    "accuracy": 0.7863145258103241,
+    "macro_f1": 0.7787452964181565,
+    "auc_ovr": 0.9691490029617404,
+    "confusion": [
+      [
+        187,
+        80,
+        8,
+        6,
+        2,
+        0
+      ],
+      [
+        36,
+        177,
+        32,
+        0,
+        0,
+        0
+      ],
+      [
+        31,
+        41,
+        153,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        221,
+        64,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        51,
+        268,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        304
+      ]
+    ],
+    "per_subject_accuracy": {
+      "5": 0.6291390728476821,
+      "8": 0.8434163701067615,
+      "14": 0.6501547987616099,
+      "17": 0.8913043478260869,
+      "26": 0.8801020408163265
+    }
+  },
+  "simulator": "statevector",
+  "circuit": {
+    "depth": 17,
+    "num_gates": 70,
+    "gate_types": {
+      "RY": 30,
+      "RX": 12,
+      "RZ": 18,
+      "CNOT": 10
+    },
+    "n_params": 36
+  }
+}
