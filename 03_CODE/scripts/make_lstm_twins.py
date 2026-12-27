@@ -16,11 +16,12 @@ TWINS = OUT.parent / "lstm_twins"
 
 def main():
     TWINS.mkdir(parents=True, exist_ok=True)
-    jobs = [(t, n, n) for t in STEPS for n in (4, 6, 8)] + [(16, f, 2) for f in (4, 6, 8)] + [(16, f, 3) for f in (4, 6, 8)] + [(32, 8, 3)]
+    jobs = [(t, n, n) for t in STEPS for n in (4, 6, 8)] + [(16, f, 2) for f in (4, 6, 8)] + [(16, f, 3) for f in (4, 6, 8)] + [(32, 8, 3)] \
+        + [(t, f, 4) for t in (16, 32) for f in (6, 8)]                 # 222 / 254 params, against RTF 192 / 252
     count = 0
     for t, f, h in jobs:
         for lr in (0.001, 0.01):
-            if (f, h, lr) == (4, 4, 0.001) or (h, lr) == (3, 0.001):
+            if (f, h, lr) == (4, 4, 0.001) or (h, lr) == (3, 0.001) or (f > h == 4 and lr == 0.001):
                 continue
             c = base(f"lstm_T{t}_f{f}_h{h}_lr{lr}", t, {"type": "lstm", "hidden_size": h})
             c["data"]["n_features"], c["train"]["lr"], c["output_dir"] = f, lr, "results/runs_lstm_twins"

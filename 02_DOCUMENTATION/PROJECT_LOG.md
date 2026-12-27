@@ -368,8 +368,24 @@ The qubits are measured at every step, so the memory is classical (to be said in
   **Rule, fixed before any result** (`scripts/compare_ideas.py`): at least 2 points on both splits with 4 qubits AND at least 2 points on average with 6 qubits;
   then confirmation on the usual split with new seeds.
 - Two features per qubit is a separate optional experiment (`two_features_T16_n4`): 6 and 8 qubits would need 12 and 16 features, only 9 signals exist.
+- **Results of the screening** (mean gain over the reference on split 0 / split 1; reference 77.1 / 81.4 with 4 qubits, 81.5 / 78.6 with 6):
+
+  | Version | 4 qubits | 6 qubits | Rule |
+  |---|---|---|---|
+  | final rotation | +5.7 / +2.3 | +5.5 / +2.6 | **passes, the only one** |
+  | Z and X + strength per slot | +7.0 / +1.8 | +4.1 / +3.4 | misses by 0.2 |
+  | Z and X | +5.0 / +0.6 | +5.6 / +4.1 | no |
+  | strength per slot + final rotation | +2.0 / +1.4 | +5.0 / +4.0 | no |
+  | strength per slot | +1.7 / +1.7 | +2.2 / +2.7 | no |
+  | RZ(arctan x^2) | +1.0 / -1.1 | +2.3 / +1.3 | no |
+
+- **Night of 27 December** (`scripts/make_qlstm_rtf.py`; RTF = RT + final rotation, 132 / 192 / 252 params for 4 / 6 / 8 qubits). Confirmation on the usual split,
+  T=16, 4 qubits, seeds 101-110: RTF, and also the runner-up although it missed the rule (best average gain; to be said in the report).
+  Decision fixed before the results: a version needs a mean gain of at least 2 points over RT with the same seeds; if both have it, the runner-up (174 params)
+  is taken only if it beats RTF by at least 2 points. Started at the same time, before the confirmation is known: RTF with 8 qubits (T=16, 32; laptop),
+  6 qubits (T=16, 32) and 4 qubits (T=32, 64) (second PC), and LSTMs of the same size (6 or 8 features, hidden 4: 222 / 254 params).
 - `chen_T16_f4_h4`: circuit of the original QLSTM paper (`src/quantum/chen.py`, 8 qubits, 6 circuits, 270 params), 5 seeds.
-- `configs/qrnn_ablation/`: improved QRNN minus one change at a time (7 versions x 5 seeds = 35 runs).
+- `configs/qrnn_ablation/`: improved QRNN minus one change at a time (7 versions x 5 seeds = 35 runs). On hold: the improved QRNN should use the final QLSTM circuit.
 - Outputs and gradients checked against PennyLane (`tests/test_ideas.py`; outputs only for the original circuit).
 
 ## 7. Compute notes

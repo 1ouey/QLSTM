@@ -1,7 +1,7 @@
 # Instructions for Claude on the second PC (Windows, CPU only)
 
 You are helping the user run part of the QLSTM experiments on their second computer. Read `CLAUDE.md` first; this file says what is different here.
-The laptop runs the 4-qubit versions and does all the code, documents and `main` branch work. This PC only trains.
+The laptop runs its own part and does all the code, documents and `main` branch work. This PC only trains.
 
 ## Rules
 - **Do not start any training until the user says "go" for that job.** Finish the setup, show the results, then wait.
@@ -9,7 +9,7 @@ The laptop runs the 4-qubit versions and does all the code, documents and `main`
 - Never use the test set (`evaluate_test` stays false). CPU only, no CUDA.
 - **Never commit to or push `main`.** Results go to the branch `pc2-results`, only the folders listed below. The user agreed to this push once a job is finished.
 - No co-author or Claude attribution line in commits. Never force-push.
-- Run only the jobs listed here: the laptop runs `idea_n4_*`.
+- Run only the jobs listed here: the laptop does the rest.
 
 ## 1. Setup (PowerShell)
 Needed: Git and Python 3.14 (`winget install -e --id Git.Git`, `winget install -e --id Python.Python.3.14`, then reopen PowerShell).
@@ -42,31 +42,34 @@ Expected: 40 lines starting with `ok`, no error, and `42 runs to do`. Use `--job
 Keep the PC plugged in and awake (`powercfg /change standby-timeout-ac 0`; pause Windows Update). Each finished run prints `ok`; report any `FAIL`.
 If a job is interrupted, start the same command again: finished runs are skipped.
 
-**Job 1: circuit ideas with 6 qubits, 42 runs**
+**Job 1: circuit ideas with 6 qubits, 42 runs.** Done and merged on 27 December.
 
-    .\.venv\Scripts\python.exe scripts\run_grid.py --dir qlstm_ideas --pattern "idea_n6_*" --seeds 42 7 123 --jobs 4
+**Job 2: new design (RTF) with 6 qubits (T=16, 32) and 4 qubits (T=32, 64), 20 runs**
 
-Results in `results/runs_qlstm_ideas_n6`; `.\.venv\Scripts\python.exe scripts\compare_ideas.py` shows the table (the 4-qubit part is on the laptop).
+    .\.venv\Scripts\python.exe scripts\run_grid.py --dir qlstm_rtf --pattern "*_n[46]_*" --jobs 4
 
-**Job 2 (later, needs its own "go"): circuit of the original QLSTM paper, 5 runs**
+Results in `results/runs_qlstm_rtf` (the laptop runs `*_n8_*`, do not start those).
+
+**Job 3: circuit of the original QLSTM paper, 5 runs**
 
     .\.venv\Scripts\python.exe scripts\run_grid.py --dir qlstm_ideas --pattern "chen_*" --jobs 4
 
 Results in `results/runs_qlstm_chen`.
 
-**Job 3 (later, needs its own "go"): QRNN ablation, 35 runs**
+The QRNN ablation is on hold: do not run it.
 
-    .\.venv\Scripts\python.exe scripts\run_grid.py --dir qrnn_ablation --jobs 4
+## 4. Get the new configs, send the results
+Before a new job, in `03_CODE` (nothing to commit, the branch only moves forward):
 
-Results in `results/runs_qrnn_ablation`.
+    git fetch origin
+    git switch pc2-results
+    git merge --ff-only origin/main
 
-## 4. Send the results (after each finished job)
-Check first that every run of the job has a `metrics.json`. Then, in `03_CODE`, with the results folder of that job:
+After each finished job, check that every run has a `metrics.json`, then (example: Job 2):
 
-    git switch -c pc2-results                             # later jobs: git switch pc2-results
-    git add results/runs_qlstm_ideas_n6
+    git add results/runs_qlstm_rtf
     git status --short                                    # only files of that results folder may be listed as added
-    git commit -m "Add 6-qubit circuit idea results (second PC)"
-    git push -u origin pc2-results
+    git commit -m "Add RTF results with 4 and 6 qubits (second PC)"
+    git push origin pc2-results
 
 If Git asks for a name and an email, or GitHub for a login, let the user do it. If the push fails, zip the folder for a USB stick instead.
