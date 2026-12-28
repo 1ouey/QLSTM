@@ -119,6 +119,28 @@ def test_new_version_matches_pennylane():
             assert (b.abs() > 1e-12).all()
 
 
+def test_new_ablation_configs():
+    """Every config differs from the new version by one option, and gives the outputs and gradients of PennyLane."""
+    full = load_config(ROOT / "configs" / "qrnn" / "qrnn_new_T16_n4_lr0.01.yaml")
+    files = sorted((ROOT / "configs" / "qrnn_new_ablation").glob("*.yaml"))
+    assert len(files) == 8
+    for f in files:
+        cfg = load_config(f)
+        assert cfg["data"] == full["data"] and cfg["train"] == full["train"]
+        assert len([k for k in full["model"] if cfg["model"][k] != full["model"][k]]) == 1, f.stem
+        res = []
+        for sim in ("pennylane", "statevector"):
+            cfg["model"]["simulator"] = sim
+            torch.manual_seed(0)
+            m = build_model(cfg).double()
+            torch.manual_seed(1)
+            out = m(torch.randn(4, 3, 4, dtype=torch.float64))
+            out.square().sum().backward()
+            res.append([out.detach()] + [p.grad for p in m.parameters()])
+        for a, b in zip(*res):
+            assert torch.allclose(a, b, atol=1e-10), f.stem
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

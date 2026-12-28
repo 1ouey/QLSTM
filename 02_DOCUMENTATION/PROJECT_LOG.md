@@ -432,7 +432,45 @@ Differences against RT with the same seeds.
 - Without the extra turn (RT without re-uploading): 85.4 +- 3.3. Reading X adds nothing. The first three rows cannot be ranked.
 - Several versions were compared on the same validation people, so the gain of the best one may be a little optimistic.
 - An LSTM with the same number of weights (hidden 3, 132) reaches 87.8 at this size: a tie.
-- 8 qubits, T=32 (both starts, 5 seeds each) is running; the design is not frozen before that.
+- 8 qubits, T=32 and the other sizes: 6.22.
+
+### 6.22 New design at every size, **frozen** (28 December); `runs_qlstm_new/`, `runs_qlstm_sizes/`, `runs_qlstm_combos/`, validation
+**Frozen QLSTM = RT + extra turn (`final_rotation`, random start), without re-uploading.** 5 seeds (4 qubits, T=16: 10 seeds). RT in brackets.
+
+| Qubits (params) | T=16 | T=32 | T=64 |
+|---|---|---|---|
+| 4 (132) | 88.5 +- 2.0 (85.2) | 87.7 +- 2.1 (81.0) | 86.9 +- 2.2 (83.1) |
+| 6 (192) | **92.9 +- 0.9** (88.0) | 91.1 +- 0.6 (87.5) | 91.7 +- 2.8 (87.7) |
+| 8 (252) | 92.3 +- 1.6 (88.3) | 91.6 +- 1.0 (91.6) | to run (89.8) |
+
+- Better than RT at 7 of 8 sizes, equal at the other one (average +3.8). Best: 6 qubits, T=16.
+- 8 qubits, T=32, extra turn starting at 0: 92.4 +- 0.7, against 91.6 +- 1.0 at random: +0.8 (-1.2 to +2.7), not clear, and 88.3 against 88.5 with 4 qubits.
+  The random start is kept: simpler, like all other angles. Both beat RTF (with re-uploading, 89.1) with all 5 seeds.
+- Overfitting with 8 qubits, T=32: validation minus training loss over the last 10 epochs 0.18, against 0.26 for RTF and 0.09 for RT.
+- LSTMs of similar size (T = 16 / 32 / 64). F4 H3 (132): 87.8 / 86.1 / 85.3. F6 H3 (156): 91.7 / 91.3 / 90.8. F6 H4 (222): 94.1 / 94.5 / 93.6. F8 H4 (254): 95.0 / 93.8 / 93.7.
+  So the QLSTM equals an LSTM of the same size with 4 qubits, and the LSTM is 2 to 3 points better with 8.
+
+### 6.23 Classical swap at every size; `results/runs_swap/`, validation
+Classical block (96 / 140 / 184 params) against RT (100 / 144 / 188) and the frozen design (132 / 192 / 252). 5 seeds (block, 4 qubits, T=16: 15). 95% intervals paired by seed.
+
+| Qubits, T | Block | RT minus block | Frozen design minus block |
+|---|---|---|---|
+| 4, 16 | 81.8 +- 4.4 | +3.1 (+0.8 to +5.5), 15 seeds | +6.1 (+2.9 to +9.3), 10 seeds |
+| 6, 16 | 90.1 +- 1.0 | -2.1 (-4.5 to +0.3) | +2.8 (+1.3 to +4.2) |
+| 8, 16 | 90.8 +- 2.0 | -2.5 (-6.6 to +1.6) | +1.5 (-1.1 to +4.1) |
+| 4, 32 | 78.8 +- 2.7 | +2.2 (-1.4 to +5.8) | +8.9 (+3.9 to +14.0) |
+| 6, 32 | 86.5 +- 1.1 | +1.0 (-4.6 to +6.5) | +4.6 (+2.9 to +6.3) |
+| 8, 32 | 86.9 +- 1.5 | +4.7 (+1.0 to +8.4) | +4.7 (+2.7 to +6.7) |
+| 4, 64 | 78.0 +- 8.4 | +5.2 (-11.4 to +21.7) | +9.0 (-5.0 to +23.0) |
+| 6, 64 | 83.7 +- 5.0 | +4.0 (-0.3 to +8.3) | +8.0 (+0.6 to +15.4) |
+| 8, 64 | 84.8 +- 3.9 | +5.0 (+0.7 to +9.3) | to run |
+
+RT, with the same number of params as the block, is behind it with 6 and 8 qubits at T=16 (not clear). The frozen design is ahead at all 8 sizes, but it has about 37% more params.
+
+### 6.24 QRNN with the frozen circuit, and its ablation; `results/runs_qrnn/qrnn_new_*`, `results/runs_qrnn_new_ablation/`, T=16, 5 seeds, validation
+4 qubits: **78.2 +- 0.7** (54 params; older circuit 70.8). 8 qubits: **82.1 +- 2.1** (102; older 72.4). Better with all seeds.
+Changes from the 4-qubit version: qubit 0 only -15.0; RY for memory -8.9; re-uploading back -6.3; no extra turn -5.4; one layer -4.9; no arctan -4.2;
+RY before RZ -1.4 (not clear); small start angles +0.6 (not clear). It supports the frozen circuit: the extra turn helps, re-uploading hurts.
 
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.

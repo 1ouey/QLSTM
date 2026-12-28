@@ -35,7 +35,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 
 ## Status
 - Done: data pipeline, classical LSTM grid (`results/runs_v2`, 5 seeds, 300 epochs, patience 30), majority baseline,
-  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 45 passing tests (`tests/`).
+  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 46 passing tests (`tests/`).
 - **LSTM baseline to use (lr 0.01, validation, 5 seeds; T=16/32/64):** F=H=4 89.9/91.0/89.1; F=H=6 95.4/93.5/93.4; F=H=8 95.3/96.2/95.0;
   hidden 2 at T=16 with F=4/6/8 (82/98/114 params, close to the QLSTM): 81.7/85.1/88.3. `results/runs_lstm_twins`.
 - Older LSTM grid (lr 0.001, always 4 features), T=16: hidden 4 (190 params) 88.9 +- 1.4;
@@ -44,7 +44,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
   provisional). `improved`, T=16, lr 0.001, 5 seeds: 76.6 +- 3.2 (LSTM hidden 2 gets 76.2 with the same settings).
   At lr 0.01: A (`improved`) 79.0 +- 6.8, B (ring CNOTs) 76.3 +- 1.5, so A stays the base design (PROJECT_LOG 6.10).
   1-seed pilot (100 epochs, batch 256, lr 0.01): improved 82.0, handout 48.9.
-- **Final QLSTM (frozen 2026-12-25): RT = `improved` + data re-uploading (2 layers) + arctan, 100 params, 84.4 +- 3.1** (T=16, n=4, 5 seeds;
+- **Previous QLSTM (2026-12-25, replaced, see "FROZEN QLSTM" below): RT = `improved` + data re-uploading (2 layers) + arctan, 100 params, 84.4 +- 3.1** (T=16, n=4, 5 seeds;
   config `configs/qlstm_design/qlstm_RT_T16_n4_lr0.01.yaml`). 1-layer version: T = `improved` + arctan, 68 params, 80.1 +- 1.1. PROJECT_LOG 6.11.
   Handout version with the same settings: 51.2 +- 0.4 (62 params, 5 seeds), the "before" row.
   RT at T=32: 81.0 +- 2.0, T=64: 83.1 +- 4.4 (no gain from longer sequences; T=16 stays the main setting). PROJECT_LOG 6.13.
@@ -55,9 +55,10 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - **Results of 2026-12-26 (PROJECT_LOG 6.15-6.18):** best QLSTM = RT with 8 qubits, T=32: 91.6 +- 1.6 (188 params), a tie with the LSTM of the same size
   (91.2 +- 3.2, 180). 15-seed ablation at n=4: second layer +5.0, arctan +4.0, RZ first +3.3; re-uploading, start angles and RX memory show no clear effect.
   QRNN improved: 70.8 (4 qubits) / 72.4 (8). Circuit ideas, original Chen circuit and QRNN ablation: code ready, not trained yet.
-- **New design (candidate, not frozen; PROJECT_LOG 6.19-6.21):** RT + extra turn (`final_rotation`), without re-uploading, 132/192/252 params for 4/6/8 qubits.
-  4 qubits, T=16: 88.5 +- 2.0 against 85.2 +- 2.3 for RT (10 seeds). Other sizes: `configs/qlstm_new`, `configs/qlstm_sizes`. Classical swap done: the circuit
-  beats the classical block by 3.1 (4 qubits) and 4.7 points (8 qubits). User decision: the one-at-a-time ablation is not repeated for the new design.
+- **FROZEN QLSTM (28 December, replaces RT; PROJECT_LOG 6.22):** RT + extra turn (`final_rotation`, random start), without re-uploading, 132/192/252 params for 4/6/8 qubits.
+  Best: 6 qubits, T=16, 92.9 +- 0.9; 4 qubits, T=16: 88.5 +- 2.0. 8 qubits, T=64 still to run. Equal to the LSTM of the same size with 4 qubits, below it with 8.
+  QRNN with the same circuit: 78.2 (4 qubits) / 82.1 (8), ablation done (6.24). Classical swap at every size (6.23): frozen design ahead at all 8 sizes, with more params.
+  User decision: the one-at-a-time ablation is not repeated for the new design.
 - **Every finished run in one table:** `03_CODE/results/ALL_RESULTS.md` (`python scripts/all_results.py` after new results). No result is deleted: all of them are used in the report.
 - **Two computers:** the second PC (Windows) follows `02_DOCUMENTATION/SECOND_PC.md`, only trains, and pushes to the branch `pc2-results`, never to `main`.
 - **Current plan and next steps: ROADMAP section A3** (chronological, main/optional; deadline 4 January 2027). Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;

@@ -3,7 +3,7 @@
 Written by `scripts/all_results.py`; run it again after new results. Accuracy and macro F1 in %, mean +- standard deviation over the seeds, on validation people.
 The test set has not been used. Explanations: `02_DOCUMENTATION/PROJECT_LOG.md`.
 
-Total: 655 runs.
+Total: 806 runs.
 
 ## `pilot`
 First 1-seed pilot (100 epochs, batch 256). Log 6.6
@@ -74,7 +74,9 @@ LSTMs with the same inputs or the same number of weights as the QLSTMs
 | lstm_T16_f8_h4_lr0.01 | 254 | 5 (7, 42, 99, 123, 2024) | 95.0 +- 1.3 | 94.9 +- 1.3 | 58 |
 | lstm_T16_f8_h8_lr0.001 | 630 | 5 (7, 42, 99, 123, 2024) | 93.2 +- 0.9 | 93.0 +- 0.9 | 70 |
 | lstm_T16_f8_h8_lr0.01 | 630 | 5 (7, 42, 99, 123, 2024) | 95.3 +- 1.2 | 95.1 +- 1.1 | 51 |
+| lstm_T32_f4_h3_lr0.01 | 132 | 5 (7, 42, 99, 123, 2024) | 86.1 +- 3.6 | 85.8 +- 3.5 | 75 |
 | lstm_T32_f4_h4_lr0.01 | 190 | 5 (7, 42, 99, 123, 2024) | 91.0 +- 1.2 | 90.7 +- 1.3 | 76 |
+| lstm_T32_f6_h3_lr0.01 | 156 | 5 (7, 42, 99, 123, 2024) | 91.3 +- 1.9 | 91.0 +- 2.1 | 62 |
 | lstm_T32_f6_h4_lr0.01 | 222 | 5 (7, 42, 99, 123, 2024) | 94.5 +- 0.7 | 94.3 +- 0.7 | 51 |
 | lstm_T32_f6_h6_lr0.001 | 378 | 5 (7, 42, 99, 123, 2024) | 91.7 +- 1.1 | 91.6 +- 1.0 | 86 |
 | lstm_T32_f6_h6_lr0.01 | 378 | 5 (7, 42, 99, 123, 2024) | 93.5 +- 1.6 | 93.4 +- 1.7 | 42 |
@@ -82,9 +84,13 @@ LSTMs with the same inputs or the same number of weights as the QLSTMs
 | lstm_T32_f8_h4_lr0.01 | 254 | 5 (7, 42, 99, 123, 2024) | 93.8 +- 0.9 | 93.6 +- 0.9 | 55 |
 | lstm_T32_f8_h8_lr0.001 | 630 | 5 (7, 42, 99, 123, 2024) | 93.3 +- 1.1 | 93.1 +- 1.3 | 85 |
 | lstm_T32_f8_h8_lr0.01 | 630 | 5 (7, 42, 99, 123, 2024) | 96.2 +- 1.7 | 96.2 +- 1.6 | 48 |
+| lstm_T64_f4_h3_lr0.01 | 132 | 5 (7, 42, 99, 123, 2024) | 85.3 +- 2.2 | 85.1 +- 2.1 | 100 |
 | lstm_T64_f4_h4_lr0.01 | 190 | 5 (7, 42, 99, 123, 2024) | 89.1 +- 2.1 | 89.0 +- 2.0 | 62 |
+| lstm_T64_f6_h3_lr0.01 | 156 | 5 (7, 42, 99, 123, 2024) | 90.8 +- 2.6 | 90.6 +- 2.7 | 101 |
+| lstm_T64_f6_h4_lr0.01 | 222 | 5 (7, 42, 99, 123, 2024) | 93.6 +- 1.3 | 93.6 +- 1.3 | 61 |
 | lstm_T64_f6_h6_lr0.001 | 378 | 5 (7, 42, 99, 123, 2024) | 91.0 +- 2.1 | 91.0 +- 2.2 | 112 |
 | lstm_T64_f6_h6_lr0.01 | 378 | 5 (7, 42, 99, 123, 2024) | 93.4 +- 1.7 | 93.3 +- 1.8 | 60 |
+| lstm_T64_f8_h4_lr0.01 | 254 | 5 (7, 42, 99, 123, 2024) | 93.7 +- 1.3 | 93.7 +- 1.3 | 57 |
 | lstm_T64_f8_h8_lr0.001 | 630 | 5 (7, 42, 99, 123, 2024) | 93.7 +- 1.8 | 93.7 +- 1.7 | 88 |
 | lstm_T64_f8_h8_lr0.01 | 630 | 5 (7, 42, 99, 123, 2024) | 95.0 +- 1.5 | 95.0 +- 1.5 | 69 |
 
@@ -216,7 +222,7 @@ Circuit of the original QLSTM paper. Log 6.19
 | chen_T16_f4_h4_lr0.01 | 270 | 5 (7, 42, 99, 123, 2024) | 75.3 +- 5.1 | 73.6 +- 5.8 | 166 |
 
 ## `runs_qrnn`
-QRNN. Log 6.17
+QRNN; new = circuit of the frozen QLSTM. Log 6.17, 6.24
 
 | Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |
 |---|---|---|---|---|---|
@@ -224,14 +230,37 @@ QRNN. Log 6.17
 | qrnn_handout_T16_n8_lr0.01 | 70 | 5 (7, 42, 99, 123, 2024) | 67.8 +- 2.7 | 63.8 +- 3.4 | 132 |
 | qrnn_improved_T16_n4_lr0.01 | 46 | 5 (7, 42, 99, 123, 2024) | 70.8 +- 2.2 | 68.8 +- 1.9 | 199 |
 | qrnn_improved_T16_n8_lr0.01 | 86 | 5 (7, 42, 99, 123, 2024) | 72.4 +- 1.4 | 70.2 +- 1.4 | 115 |
+| qrnn_new_T16_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 78.2 +- 0.7 | 76.7 +- 0.8 | 140 |
+| qrnn_new_T16_n8_lr0.01 | 102 | 5 (7, 42, 99, 123, 2024) | 82.1 +- 2.1 | 80.8 +- 2.3 | 174 |
+
+## `runs_qrnn_new_ablation`
+New QRNN with one change at a time. Log 6.24
+
+| Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |
+|---|---|---|---|---|---|
+| qrnn_new_no_arctan_T16_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 74.0 +- 1.8 | 71.7 +- 2.0 | 156 |
+| qrnn_new_no_final_rotation_T16_n4_lr0.01 | 46 | 5 (7, 42, 99, 123, 2024) | 72.9 +- 1.8 | 70.7 +- 1.6 | 89 |
+| qrnn_new_no_large_init_T16_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 78.9 +- 0.5 | 77.7 +- 0.7 | 131 |
+| qrnn_new_no_readout_all_T16_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 63.3 +- 2.5 | 58.2 +- 2.9 | 70 |
+| qrnn_new_no_rx_memory_T16_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 69.3 +- 3.7 | 67.1 +- 3.9 | 174 |
+| qrnn_new_no_rz_first_T16_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 76.9 +- 1.8 | 75.3 +- 2.0 | 179 |
+| qrnn_new_no_second_layer_T16_n4_lr0.01 | 46 | 5 (7, 42, 99, 123, 2024) | 73.3 +- 2.3 | 71.2 +- 2.4 | 164 |
+| qrnn_new_with_reupload_T16_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 72.0 +- 1.2 | 69.6 +- 0.8 | 130 |
 
 ## `runs_swap`
-Circuits replaced by a classical block. Log 6.20
+Circuits replaced by a classical block. Log 6.20, 6.23
 
 | Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |
 |---|---|---|---|---|---|
 | swap_T16_n4_lr0.01 | 96 | 15 (7, 42, 99, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 123, 2024) | 81.8 +- 4.4 | 80.6 +- 5.1 | 109 |
+| swap_T16_n6_lr0.01 | 140 | 5 (7, 42, 99, 123, 2024) | 90.1 +- 1.0 | 89.7 +- 1.3 | 139 |
+| swap_T16_n8_lr0.01 | 184 | 5 (7, 42, 99, 123, 2024) | 90.8 +- 2.0 | 90.5 +- 2.2 | 98 |
+| swap_T32_n4_lr0.01 | 96 | 5 (7, 42, 99, 123, 2024) | 78.8 +- 2.7 | 78.2 +- 2.4 | 107 |
+| swap_T32_n6_lr0.01 | 140 | 5 (7, 42, 99, 123, 2024) | 86.5 +- 1.1 | 85.9 +- 1.1 | 82 |
 | swap_T32_n8_lr0.01 | 184 | 5 (7, 42, 99, 123, 2024) | 86.9 +- 1.5 | 86.2 +- 1.4 | 81 |
+| swap_T64_n4_lr0.01 | 96 | 5 (7, 42, 99, 123, 2024) | 78.0 +- 8.4 | 76.8 +- 9.0 | 81 |
+| swap_T64_n6_lr0.01 | 140 | 5 (7, 42, 99, 123, 2024) | 83.7 +- 5.0 | 82.9 +- 5.1 | 73 |
+| swap_T64_n8_lr0.01 | 184 | 5 (7, 42, 99, 123, 2024) | 84.8 +- 3.9 | 83.9 +- 4.4 | 82 |
 
 ## `runs_qlstm_combos`
 Extra turn combinations (new design), 10 seeds. Log 6.21
@@ -244,9 +273,21 @@ Extra turn combinations (new design), 10 seeds. Log 6.21
 | qlstm_reupload_final_zero_T16_n4_lr0.01 | 132 | 10 (101, 102, 103, 104, 105, 106, 107, 108, 109, 110) | 87.3 +- 1.3 | 86.8 +- 1.3 | 103 |
 
 ## `runs_qlstm_new`
-New design, 8 qubits, T=32, extra turn starting at 0 or at random
+New design, 8 qubits, T=32, extra turn starting at 0 or at random (random = frozen). Log 6.22
 
 | Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |
 |---|---|---|---|---|---|
-| qlstm_new_random_T32_n8_lr0.01 | 252 | 2 (7, 42) | 91.6 +- 1.3 | 91.2 +- 1.5 | 54 |
-| qlstm_new_zero_T32_n8_lr0.01 | 252 | 2 (7, 42) | 92.1 +- 0.6 | 92.0 +- 0.6 | 68 |
+| qlstm_new_random_T32_n8_lr0.01 | 252 | 5 (7, 42, 99, 123, 2024) | 91.6 +- 1.0 | 91.4 +- 1.1 | 60 |
+| qlstm_new_zero_T32_n8_lr0.01 | 252 | 5 (7, 42, 99, 123, 2024) | 92.4 +- 0.7 | 92.2 +- 0.7 | 66 |
+
+## `runs_qlstm_sizes`
+Frozen design at the other sizes. Log 6.22
+
+| Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |
+|---|---|---|---|---|---|
+| qlstm_new_random_T16_n6_lr0.01 | 192 | 5 (7, 42, 99, 123, 2024) | 92.9 +- 0.9 | 92.8 +- 0.9 | 85 |
+| qlstm_new_random_T16_n8_lr0.01 | 252 | 5 (7, 42, 99, 123, 2024) | 92.3 +- 1.6 | 92.1 +- 1.6 | 65 |
+| qlstm_new_random_T32_n4_lr0.01 | 132 | 5 (7, 42, 99, 123, 2024) | 87.7 +- 2.1 | 87.3 +- 2.2 | 110 |
+| qlstm_new_random_T32_n6_lr0.01 | 192 | 5 (7, 42, 99, 123, 2024) | 91.1 +- 0.6 | 90.9 +- 0.7 | 64 |
+| qlstm_new_random_T64_n4_lr0.01 | 132 | 5 (7, 42, 99, 123, 2024) | 86.9 +- 2.2 | 86.4 +- 2.4 | 95 |
+| qlstm_new_random_T64_n6_lr0.01 | 192 | 5 (7, 42, 99, 123, 2024) | 91.7 +- 2.8 | 91.5 +- 2.9 | 81 |
