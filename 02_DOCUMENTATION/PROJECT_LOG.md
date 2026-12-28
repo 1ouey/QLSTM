@@ -490,6 +490,22 @@ The circuit helps the very small model only.
 - T=64 was trained on a cloud computer (Python 3.13, torch 2.15.0+cu132 on CPU, same package versions; `REMOTE_JOB.md`). For each run the config was compared
   with ours and the validation accuracy recomputed from the returned weights: identical. Its training times are not used.
 
+### 6.27 Do models without gates lose accuracy with more time steps? `results/runs_rnn_twins/`, 5 seeds, validation
+
+| Model (params) | T=16 | T=32 | T=64 | T=64 minus T=16 (95% interval, paired by seed) |
+|---|---|---|---|---|
+| QRNN, 4 qubits (54) | 78.2 +- 0.7 | 73.0 +- 1.7 | 69.2 +- 0.4 | -9.0 (-9.7 to -8.3) |
+| RNN, F4 H3 (51) | 69.5 +- 5.5 | 67.4 +- 2.4 | 66.5 +- 1.4 | -3.0 (-9.9 to +4.0) |
+| RNN, F8 H5 (111) | 86.8 +- 4.5 | 82.7 +- 3.3 | 76.5 +- 3.2 | -10.3 (-15.5 to -5.0) |
+| QLSTM, 4 qubits (132) | 88.5 +- 2.0 | 87.7 +- 2.1 | 86.9 +- 2.2 | -1.6 (different seeds at T=16) |
+| LSTM, F4 H3 (132) | 87.8 +- 2.3 | 86.1 +- 3.6 | 85.3 +- 2.2 | -2.5 |
+
+- The larger RNN, nearly the size of the QLSTM, drops like the QRNN; both gated models keep their accuracy. This suggests that the missing gates cause the drop, not the
+  quantum circuit. One dataset only, and a larger T is a finer sampling of the same 2.56 s, not a longer recording. The small RNN starts low, so it has less to lose.
+- QRNN minus the RNN of its size (51 params): +8.7 (+1.1 to +16.4), +5.6 (+1.8 to +9.4), +2.7 (+0.5 to +4.9) at T = 16, 32, 64; 5 of 5 seeds each time.
+- A trainable k and b in the QRNN, h = tanh(k <Z> + b), is coded and tested (`memory_range: learned`, `configs/qrnn_kb/`) but was **not trained** (user decision): in the QLSTM
+  k and b belong to the gates, and its memory circuit has none either. QLSTM = this circuit + gates + cell state, QRNN = this circuit alone.
+
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
   Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.

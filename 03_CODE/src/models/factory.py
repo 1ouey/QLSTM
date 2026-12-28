@@ -7,7 +7,7 @@ from ..quantum.qrnn import QRNNClassifier
 
 CIRCUIT_OPTIONS = ("readout", "rot_order", "memory_axis", "entangler", "reupload", "extra_angle", "final_rotation")
 CELL_OPTIONS = CIRCUIT_OPTIONS + ("final_init", "gate_range", "init_std", "simulator", "angle_map", "angle_scale")
-QRNN_OPTIONS = CIRCUIT_OPTIONS + ("init", "init_std", "simulator", "angle_map")
+QRNN_OPTIONS = CIRCUIT_OPTIONS + ("memory_range", "init", "init_std", "simulator", "angle_map")
 
 
 def pick(m: dict, keys) -> dict:

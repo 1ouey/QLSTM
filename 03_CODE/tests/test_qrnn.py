@@ -159,6 +159,38 @@ def test_classical_twin():
         assert all((p.grad.abs() > 1e-12).all() for p in m.parameters())
 
 
+def test_trainable_memory_range():
+    """k and b: 2 more weights, same random start, the formula of the docstring, PennyLane gradients, all weights live."""
+    for steps in (16, 64):
+        cfg = load_config(ROOT / "configs" / "qrnn_kb" / f"qrnn_kb_T{steps}_n4_lr0.01.yaml")
+        ref = load_config(ROOT / "configs" / "qrnn" / f"qrnn_new_T{steps}_n4_lr0.01.yaml")
+        assert cfg["data"] == ref["data"] and cfg["train"] == ref["train"]
+        assert cfg["model"] == {**ref["model"], "memory_range": "learned"}
+    torch.manual_seed(0)
+    plain = build_model(ref).double()
+    res = []
+    for sim in ("pennylane", "statevector"):
+        cfg["model"]["simulator"] = sim
+        torch.manual_seed(0)
+        m = build_model(cfg).double()
+        assert count_params(m) == count_params(plain) + 2 == 56
+        if sim == "statevector":
+            assert torch.equal(m.vqc.weights, plain.vqc.weights) and torch.equal(m.head.weight, plain.head.weight)
+        with torch.no_grad():
+            m.scale.fill_(1.7)
+            m.bias.fill_(-0.3)
+        x = data(steps=3)
+        h = x[:, 1] / 4
+        if sim == "statevector":
+            assert torch.allclose(m.step(x[:, 0], h), torch.tanh(1.7 * plain.step(x[:, 0], h) - 0.3), atol=1e-12)
+        out = m(x)
+        out.square().sum().backward()
+        res.append([out.detach()] + [p.grad for p in m.parameters()])
+    for a, b in zip(*res):
+        assert torch.allclose(a, b, atol=1e-10)
+        assert (b.abs() > 1e-12).all()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
