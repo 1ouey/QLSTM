@@ -475,7 +475,20 @@ RY before RZ -1.4 (not clear); small start angles +0.6 (not clear). It supports 
 ### 6.25 Classical RNN of about the QRNN's size; `results/runs_rnn_twins/`, `src/classical/rnn.py`, T=16, 5 seeds, validation
 4 features: RNN hidden 3 (51 params) 69.5 +- 5.5, QRNN 78.2 +- 0.7 (54): QRNN +8.7 (+1.1 to +16.4), 5 of 5 seeds.
 8 features: RNN hidden 5 (111 params) 86.8 +- 4.5, QRNN 82.1 +- 2.1 (102): QRNN -4.8 (-9.1 to -0.4), 1 of 5 seeds.
-The circuit helps the very small model only. QRNN at the other sizes: running (laptop T=16 and 32; `REMOTE_JOB.md` T=64 with 4 and 6 qubits).
+The circuit helps the very small model only.
+
+### 6.26 QRNN (frozen circuit) at the other sizes; `results/runs_qrnn/qrnn_new_*`, 5 seeds, validation
+
+| Qubits (params) | T=16 | T=32 | T=64 |
+|---|---|---|---|
+| 4 (54) | 78.2 +- 0.7 | 73.0 +- 1.7 | 69.2 +- 0.4 |
+| 6 (78) | 78.8 +- 4.4 | running | running |
+| 8 (102) | 82.1 +- 2.1 | running | |
+
+- With 4 qubits the QRNN loses about 9 points from T=16 to T=64, the frozen QLSTM less than 2 (88.5 / 87.7 / 86.9). The QLSTM is also bigger (132 params),
+  so the gates are not shown to be the only cause. T changes the pooling of the same 2.56 s window: a larger T is a finer sampling, not a longer recording.
+- T=64 was trained on a cloud computer (Python 3.13, torch 2.15.0+cu132 on CPU, same package versions; `REMOTE_JOB.md`). For each run the config was compared
+  with ours and the validation accuracy recomputed from the returned weights: identical. Its training times are not used.
 
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
