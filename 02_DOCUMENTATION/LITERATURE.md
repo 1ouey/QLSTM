@@ -342,3 +342,37 @@ For us:
 - Which devices a given Open Plan account sees, and current queue times: check in the account.
 - Venues marked †.
 - Preprints from 2026 were not checked for later corrections.
+
+---
+
+## 12. Second search (2026-12-28): QRNN against QLSTM, and QLSTM with quantum memory
+
+Collected by two search agents and **not re-read by us: open each paper before citing it**. [READ] = the agent read the relevant sections, [ABSTRACT] = abstract only.
+No systematic search in Google Scholar, Scopus or IEEE full text, so "not found" is not proof.
+
+### 12.1 QRNN against QLSTM
+| Paper | QRNN type | What matters for us |
+|---|---|---|
+| Chen et al. 2022, [2211.02612](https://arxiv.org/abs/2211.02612) [READ] | measured each step, h_t = tanh(VQC(h, x)) | **Closest to our QRNN.** Trains QRNN, QGRU and QLSTM; forecasting, 4 qubits, T=4; sizes not matched, no seeds found. QLSTM has the lowest loss on 3 of 4 tasks, QRNN on 1 |
+| Fellner et al., [2504.12416](https://arxiv.org/abs/2504.12416) [READ] | coherent memory | 27 forecasting problems, 10 initialisations. Average rank: LSTM and RNN first, plain QLSTM just above QRNN near the bottom. They link the QRNN's weakness to its few parameters |
+| Viqueira et al. 2026, [2611.21552](https://arxiv.org/abs/2611.21552) [READ, most] | coherent memory | Recall falls with the required delay for quantum **and** classical models; no quantum model better overall |
+| Takaki et al. 2021, [2012.11242](https://arxiv.org/abs/2012.11242); Li et al. 2023, [2302.03244](https://arxiv.org/abs/2302.03244); Bausch 2020, [2006.14619](https://arxiv.org/abs/2006.14619) [READ, part] | coherent memory | The other meaning of "QRNN" |
+| I-Chi Chen et al. 2023, [2312.10242](https://arxiv.org/abs/2312.10242) [READ, part] | survey | States that QRNNs can be hybrid or purely quantum |
+
+- Name for our model: **hybrid (measure-and-feed-forward) QRNN**, the counterpart of the QLSTM without gates, after Chen et al. 2022. No quantum state is carried between steps.
+- QLSTM ahead of QRNN is the more frequent result, on thin evidence (forecasting, sizes not matched).
+- Limits to state: 54 against 132 weights with 4 qubits; only n numbers carry the past (the QLSTM carries 2n); T also changes the pooling.
+- Possible claim: "to our knowledge, no earlier work compares a hybrid QRNN and a QLSTM built from the same circuit on multi-class sequence classification".
+- Forgetting over time is not a barren plateau; do not call it one.
+
+### 12.2 QLSTM with quantum memory (no measurement between steps)
+| Paper | What it is | Level |
+|---|---|---|
+| CoQS-LSTM 2025, [doi](https://doi.org/10.1109/aimlsystems67835.2025.11330282) | LSTM described as having no intermediate measurement, air quality data | ABSTRACT, paywalled |
+| Li et al. 2025, QGRNN, IEEE TPAMI 47(4), [doi](https://doi.org/10.1109/TPAMI.2024.3519605) | Quantum state passed between cells, gates as circuits | ABSTRACT, paywalled |
+| UMW-G 2026, [2610.12806](https://arxiv.org/abs/2610.12806) | Coherent memory with a learned channel per token, not an LSTM; preprint | READ |
+| Nikoloska et al. 2023, TWI-QRNN, [2301.08173](https://arxiv.org/abs/2301.08173) | Coherent memory with a classical gate | READ, part |
+
+- It exists, but no size-matched result was found where it clearly beats both a measured QLSTM and a classical LSTM.
+- An LSTM cell cannot be copied directly: its cell state is used twice per step (no-cloning), and unitary steps alone cannot forget (a reset or a discarded qubit is needed).
+- For us: future work, or the idea for a later paper (same circuit with quantum memory and with measured memory). The two paywalled papers must be read before claiming novelty.
