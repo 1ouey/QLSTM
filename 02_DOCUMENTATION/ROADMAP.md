@@ -66,7 +66,7 @@ The handout's skeleton was only a starting point: it is not a model we compare w
 
 **4. Analyses, no new training of the QLSTM**
 6. [ ] [main] Training time per epoch, each model alone, laptop only; circuit depth and gate counts
-7. [ ] [main] Barren plateaus: gradient variance against the number of qubits and layers
+7. [x] [main] Barren plateaus (PROJECT_LOG 6.28, 6.29): gradient variance against the number of qubits and layers
 8. [ ] [main] Simulated noise on the trained models: gate noise, readout error, limited shots; validation people
 9. [ ] [main] IBM code tested on a noisy simulator
 

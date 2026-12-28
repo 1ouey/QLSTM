@@ -511,6 +511,49 @@ The circuit helps the very small model only.
 - A trainable k and b in the QRNN, h = tanh(k <Z> + b), is coded and tested (`memory_range: learned`, `configs/qrnn_kb/`) but was **not trained** (user decision): in the QLSTM
   k and b belong to the gates, and its memory circuit has none either. QLSTM = this circuit + gates + cell state, QRNN = this circuit alone.
 
+### 6.28 Barren plateaus of the frozen gate circuit; `scripts/barren_plateaus.py`, `results/analysis/`, no training
+Variance of the gradient of <Z_j> with respect to the first RY weight of qubit 0, over 500 random circuits per size (n = 2 to 10, L = 1, 2, 4, 8). Our case: 2 layers, normal start with std 1.
+
+| Read qubit | n=2 | n=4 | n=6 | n=8 | n=10 | Factor per added qubit (95% bootstrap) |
+|---|---|---|---|---|---|---|
+| first | 0.173 | 0.151 | 0.152 | 0.149 | 0.168 | 1.00 (0.98 to 1.01) |
+| middle | 0.173 | 0.022 | 0.029 | 0.007 | 0.007 | 0.68 (0.65 to 0.71) |
+| last | 0.082 | 0.016 | 0.0039 | 0.0009 | 0.0002 | 0.48 (0.46 to 0.50) |
+
+- The CNOT chain makes qubit 0 a local readout (no plateau at 1 or 2 layers) and the last qubit a global one (variance halves with each qubit), as in Cerezo et al. 2021.
+- More layers also flatten the first qubit: at n=10, 0.23 / 0.17 / 0.07 / 0.015 for 1 / 2 / 4 / 8 layers. The uniform start of McClean et al. gives the same picture.
+- This weight is the farthest from the last qubit, so it is the worst case. Mean variance over all weights, last qubit, 2 layers: 0.097 (n=2) to 0.0024 (n=10), a slower decay.
+- With 4 to 8 qubits it does not prevent training; the trend shows what to expect with more qubits. Up to 10 qubits a fit cannot prove an exponential law.
+- One gate circuit only. The loss of accuracy of the QRNN with T is another effect (memory over time), not a barren plateau.
+- Gradients checked against PennyLane and the parameter-shift rule (`tests/test_barren.py`).
+
+### 6.29 Gradient of the loss in the complete final QLSTM and QRNN; `scripts/loss_gradients.py`, `results/analysis/loss_gradients*`, no training
+**Barren plateau.** 200 random starts per size, 64 training windows each. Variance between starts of the loss gradient, mean over all circuit weights, T=16 (x 1e-4):
+
+| Model | n=2 | n=4 | n=6 | n=8 | Factor per added qubit, T=16 / 32 / 64 |
+|---|---|---|---|---|---|
+| QLSTM | 8.0 | 2.2 | 1.1 | 0.7 | 0.67 / 0.60 / 0.66 |
+| QRNN | 33 | 6.1 | 3.0 | 1.8 | 0.62 / 0.61 / 0.61 |
+
+Both models lose about 35 to 40% of the variance per added qubit (n also changes the features and the hidden size); T has little effect. The QRNN gradient is the larger one,
+so a barren plateau does not explain why the QRNN is less accurate.
+
+**Through time.** Size of dL/dx_t divided by its value at the last step (median over the trained models, 512 training windows):
+
+| Trained model | T=16, first step | T=32, first step | T=64, first step | Steps above 0.1, T=16 / 32 / 64 |
+|---|---|---|---|---|
+| QLSTM, 4 qubits | 0.70 | 0.41 | 0.71 | 16 / 32 / 64 (all) |
+| QLSTM, 6 qubits | 0.87 | 0.59 | 0.30 | 16 / 32 / 64 (all) |
+| QLSTM, 8 qubits | 0.76 | 0.40 | not trained yet | 16 / 32 / - (all) |
+| QRNN, 4 qubits | 0.015 | 0.001 | 2e-6 | 5 / 5 / 5 |
+| QRNN, 6 qubits | 0.004 | 5e-5 | 3e-6 | 4 / 4 / 5 |
+| QRNN, 8 qubits | 0.011 | 0.005 | 2e-7 | 4 / 4 / 3 |
+
+- The trained QRNN uses only its last 3 to 5 steps, whatever T is. These cover about 0.5 to 0.8 s of the 2.56 s window at T=16 and 0.1 to 0.2 s at T=64: this fits its loss of accuracy with T (6.26, 6.27).
+- The trained QLSTM uses every step. At a random start it already forgets much less (T=64, first step, 4 qubits: 3e-4 against 6e-21).
+- This is a vanishing gradient through time, not a barren plateau. It supports the role of the gates and the cell state but does not separate them.
+- The gradient is a local measure of influence. Checked against finite differences (`tests/test_barren.py`).
+
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
   Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.
