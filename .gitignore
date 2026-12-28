@@ -18,7 +18,6 @@ __pycache__/
 *.pth
 # ... except the small weights of the finished runs (needed for the noise study)
 !03_CODE/results/**/model.pt
-03_CODE/results/runs/
 
 # Large media
 04_DEFENSE/*.mp4

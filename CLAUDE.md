@@ -35,7 +35,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 
 ## Status
 - Done: data pipeline, classical LSTM grid (`results/runs_v2`, 5 seeds, 300 epochs, patience 30), majority baseline,
-  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 26 passing tests (`tests/test_basics.py`, `tests/test_qlstm.py`).
+  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 45 passing tests (`tests/`).
 - **LSTM baseline to use (lr 0.01, validation, 5 seeds; T=16/32/64):** F=H=4 89.9/91.0/89.1; F=H=6 95.4/93.5/93.4; F=H=8 95.3/96.2/95.0;
   hidden 2 at T=16 with F=4/6/8 (82/98/114 params, close to the QLSTM): 81.7/85.1/88.3. `results/runs_lstm_twins`.
 - Older LSTM grid (lr 0.001, always 4 features), T=16: hidden 4 (190 params) 88.9 +- 1.4;
@@ -55,6 +55,9 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - **Results of 2026-12-26 (PROJECT_LOG 6.15-6.18):** best QLSTM = RT with 8 qubits, T=32: 91.6 +- 1.6 (188 params), a tie with the LSTM of the same size
   (91.2 +- 3.2, 180). 15-seed ablation at n=4: second layer +5.0, arctan +4.0, RZ first +3.3; re-uploading, start angles and RX memory show no clear effect.
   QRNN improved: 70.8 (4 qubits) / 72.4 (8). Circuit ideas, original Chen circuit and QRNN ablation: code ready, not trained yet.
+- **New design (candidate, not frozen; PROJECT_LOG 6.19-6.21):** RT + extra turn (`final_rotation`), without re-uploading, 132/192/252 params for 4/6/8 qubits.
+  4 qubits, T=16: 88.5 +- 2.0 against 85.2 +- 2.3 for RT (10 seeds). Other sizes: `configs/qlstm_new`, `configs/qlstm_sizes`. Classical swap done: the circuit
+  beats the classical block by 3.1 (4 qubits) and 4.7 points (8 qubits). User decision: the one-at-a-time ablation is not repeated for the new design.
 - **Two computers:** the second PC (Windows) follows `02_DOCUMENTATION/SECOND_PC.md`, only trains, and pushes to the branch `pc2-results`, never to `main`.
 - **Current plan and next steps: ROADMAP section A3** (chronological, main/optional; deadline 4 January 2027). Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;
   `concat_linear` 4q/1 layer = 286 params (only 32 quantum).
@@ -63,7 +66,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - Agreed models (2026-12-22, replaces the S0-S4 ladder): 1) `handout` = literal skeleton; 2) `improved` = five changes, each a config
   option: `readout: all`, `rot_order: rz_ry`, `memory_axis: RX`, `gate_range: learned` (sigmoid(k*<Z>+b)), `init_std: 1.0`;
   3) `concat_linear` (286 params, only 32 quantum). Since 2026-12-25 the main model is RT (see Status); ablation: RT minus one change at a time.
-- Still needed: a classical-swap control (and a version without CNOTs).
+- Classical-swap control: done (PROJECT_LOG 6.20). A version without CNOTs was dropped by the user.
 - Timing: batch 256 is ~4x faster per epoch than batch 64 on CPU (overhead-dominated). Use the same batch size for LSTM twins.
 - Later: barren-plateau analysis, simulated noise, IMDB-64, 5 seeds for main rows, final test evaluation, report (15-20 p),
   technical doc (8-12 p), slides, demo video, `.rar` packaging.

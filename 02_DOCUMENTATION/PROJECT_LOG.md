@@ -388,6 +388,52 @@ The qubits are measured at every step, so the memory is classical (to be said in
 - `configs/qrnn_ablation/`: improved QRNN minus one change at a time (7 versions x 5 seeds = 35 runs). On hold: the improved QRNN should use the final QLSTM circuit.
 - Outputs and gradients checked against PennyLane (`tests/test_ideas.py`; outputs only for the original circuit).
 
+### 6.19 Confirmation of the circuit ideas and original circuit (night of 27 December), validation
+T=16, 4 qubits, seeds 101-110: RT 85.2 +- 2.3; RTF (RT + final rotation) 86.8 +- 1.8, gain +1.7 (95% interval -0.3 to 3.6); Z and X + strength per slot 86.2 +- 3.9,
+gain +1.0 (-2.2 to 4.2). **Neither reaches the 2 points fixed beforehand.** The gains of the screening (+4.0, +4.4) shrank.
+
+| Qubits, T (5 seeds) | RT | RTF | Difference |
+|---|---|---|---|
+| 4, 32 | 81.0 +- 2.0 | 84.4 +- 3.5 | +3.4 |
+| 4, 64 | 83.1 +- 4.4 | 87.6 +- 3.6 | +4.5 |
+| 6, 16 | 88.0 +- 1.8 | 90.8 +- 1.6 | +2.8 |
+| 6, 32 | 87.5 +- 4.3 | **91.8 +- 1.5** | +4.3 |
+| 8, 16 | 88.3 +- 2.0 | 89.1 +- 1.9 | +0.8 |
+| 8, 32 | **91.6 +- 1.6** | 89.1 +- 1.8 | -2.5 (worse with all 5 seeds) |
+
+- RTF makes the last slots stronger (spread of the candidate, last slot: 0.09 -> 0.20 with 6 qubits, 0.10 -> 0.17 with 8, T=32), but with 8 qubits and T=32 it overfits:
+  lower training loss, higher validation loss, best epoch 24 instead of 104 on average.
+- LSTMs of similar size (hidden 4): 6 features (222 params) 94.1 / 94.5, 8 features (254) 95.0 / 93.8 at T = 16 / 32. So a tie at about 180 params, the LSTM is better above.
+- Original QLSTM circuit (`chen_T16_f4_h4`, 270 params, 5 seeds): 75.3 +- 5.1, against 84.4 +- 3.1 for RT (100 params) with the same seeds and training settings (not tuned for it).
+- New design proposed by the user: only the changes that helped, i.e. RTF without re-uploading; `final_init: zero` starts the final rotation at angle 0. Results: 6.21.
+
+### 6.20 Classical swap: is the quantum part useful? `results/runs_swap/`, code `src/quantum/swap.py`, validation
+Each circuit of RT replaced by a small classical block, y_i = tanh(a_i x'_i + b_i h'_i + d_i y_(i-1) + e_i); everything else and the training settings unchanged.
+
+| Size | RT (quantum) | Classical block | Difference (95% interval) | Seeds won |
+|---|---|---|---|---|
+| 4 qubits, T=16, 15 seeds | 84.9 +- 2.6 (100 params) | 81.8 +- 4.4 (96) | +3.1 (+0.8 to +5.5) | 13 / 15 |
+| 8 qubits, T=32, 5 seeds | 91.6 +- 1.6 (188) | 86.9 +- 1.5 (184) | +4.7 (+1.0 to +8.4) | 5 / 5 |
+
+Limits: this is not a quantum advantage. Only one kind of classical block was tried, the circuit was tuned and the block was not, and the test used RT, not the new design.
+
+### 6.21 Extra turn combinations, 4 qubits, T=16; `results/runs_qlstm_combos/`, seeds 101-110, validation
+Differences against RT with the same seeds.
+
+| Version | Params | Accuracy | Difference to RT (95% interval) | Seeds won |
+|---|---|---|---|---|
+| **Extra turn (random start), no re-uploading** (`once_final`) | 132 | **88.5 +- 2.0** | +3.4 (+1.3 to +5.4) | 10 / 10 |
+| Extra turn (start at 0), no re-uploading (`once_final_zero`) | 132 | 88.3 +- 2.3 | +3.1 (+0.8 to +5.5) | 9 / 10 |
+| Same, also reading X (`once_final_zero_zx`) | 156 | 88.1 +- 1.7 | +2.9 (+1.6 to +4.3) | 9 / 10 |
+| Extra turn (start at 0), with re-uploading (`reupload_final_zero`) | 132 | 87.3 +- 1.3 | +2.1 (-0.1 to +4.3) | 7 / 10 |
+| RTF: extra turn (random start), with re-uploading | 132 | 86.8 +- 1.8 | +1.7 (-0.3 to +3.6) | 7 / 10 |
+| RT | 100 | 85.2 +- 2.3 | | |
+
+- Without the extra turn (RT without re-uploading): 85.4 +- 3.3. Reading X adds nothing. The first three rows cannot be ranked.
+- Several versions were compared on the same validation people, so the gain of the best one may be a little optimistic.
+- An LSTM with the same number of weights (hidden 3, 132) reaches 87.8 at this size: a tie.
+- 8 qubits, T=32 (both starts, 5 seeds each) is running; the design is not frozen before that.
+
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
   Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.

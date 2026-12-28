@@ -12,6 +12,8 @@ VERSIONS = {"handout": {"n_layers": 1, "rot_order": "rx_ry", "memory_axis": "RY"
                         "init": "uniform"},
             "improved": {"n_layers": 2, "rot_order": "rz_ry", "memory_axis": "RX", "reupload": True, "angle_map": "arctan",
                          "init": "normal", "init_std": 1.0}}
+# only the changes that helped the QLSTM (2026-12-27): no re-uploading, plus the final rotation
+VERSIONS["new"] = {**VERSIONS["improved"], "reupload": False, "final_rotation": True}
 
 
 def main():

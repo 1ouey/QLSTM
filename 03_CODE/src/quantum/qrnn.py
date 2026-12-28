@@ -5,6 +5,7 @@
 Handout version (Project 11, listing 5, p. 44): RY(x), RY(h), weights RX then RY, CNOT chain, 1 layer, weights drawn
 uniformly in [0, 2 pi]. Our additions there: autograd and a linear head for 6 classes (the listing returns the mean of h).
 Improved version: exactly the circuit of the final QLSTM (2 layers, RZ before RY, RX for h, arctan, re-uploading).
+New version: the circuit of the new QLSTM (improved, data encoded once, final RZ, RY rotation before measuring).
 As in the listing the qubits are measured at every step, so the memory is classical (no quantum state is carried over).
 """
 import math
@@ -20,7 +21,7 @@ class QRNNClassifier(nn.Module):
     """Unroll the circuit over (B, T, n) and classify from the last hidden state."""
 
     def __init__(self, input_size=4, hidden_size=4, num_classes=6, n_qubits=4, n_layers=1, readout="all",
-                 rot_order="rx_ry", memory_axis="RY", entangler="chain", reupload=False, angle_map="none",
+                 rot_order="rx_ry", memory_axis="RY", entangler="chain", reupload=False, final_rotation=False, angle_map="none",
                  init="normal", init_std=1.0, simulator="pennylane", device="default.qubit", diff_method="backprop"):
         super().__init__()
         if not (input_size == hidden_size == n_qubits):
@@ -29,7 +30,8 @@ class QRNNClassifier(nn.Module):
             raise ValueError(f"unknown angle_map {angle_map!r}")
         if init not in ("normal", "uniform"):
             raise ValueError(f"unknown init {init!r}")
-        options = dict(readout=readout, rot_order=rot_order, memory_axis=memory_axis, entangler=entangler, reupload=reupload)
+        options = dict(readout=readout, rot_order=rot_order, memory_axis=memory_axis, entangler=entangler, reupload=reupload,
+                       final_rotation=final_rotation)
         build_circuit(n_qubits, n_layers, "paper", **options)              # option checks
         if simulator == "pennylane":
             self.vqc = make_vqc_layer(n_qubits, n_layers, "paper", device, diff_method, init_std, **options)

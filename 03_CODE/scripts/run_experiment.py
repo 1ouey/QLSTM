@@ -72,7 +72,7 @@ def main():
         _, yv, pv, prv = predict(model, val_loader)
         result.update(n_params=n_params, train_seconds=secs, best_epoch=best_epoch,
                       epochs_run=len(hist), val=metrics(yv, pv, prv, sp.s_val))
-        if cfg["model"]["type"] in ("qlstm", "qrnn"):
+        if cfg["model"]["type"] in ("qlstm", "qrnn") and cfg["model"].get("simulator") != "classical":
             from src.quantum.circuits import circuit_stats
             m = cfg["model"]
             result["simulator"] = m.get("simulator", "pennylane")

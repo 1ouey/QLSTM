@@ -32,11 +32,12 @@ Dataset: copy the folder `UCI HAR Dataset` from the laptop into `QLSTM\` (next t
 
 ## 2. Checks
     $env:PYTHONUTF8 = "1"; $env:OMP_NUM_THREADS = "1"      # again in every new PowerShell window
-    foreach ($t in "basics","qlstm","qrnn","ideas") { .\.venv\Scripts\python.exe "tests\test_$t.py" }
+    foreach ($t in "basics","qlstm","qrnn","ideas","swap") { .\.venv\Scripts\python.exe "tests\test_$t.py" }
     (Get-CimInstance Win32_Processor).NumberOfCores
-    .\.venv\Scripts\python.exe scripts\run_grid.py --dir qlstm_ideas --pattern "idea_n6_*" --seeds 42 7 123 --dry-run
+    (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB
 
-Expected: 40 lines starting with `ok`, no error, and `42 runs to do`. Use `--jobs` = number of physical cores, at most 6. Report this, then wait for "go".
+Expected: 45 lines starting with `ok` and no error. Use `--jobs` = number of physical cores, at most 6. The runs with 8 qubits and T=64 need roughly 2 GB
+of memory each: with less than 16 GB in total, leave out the last pattern of Job 4 and tell the user. Report this; start only if the user has said "go" for the job.
 
 ## 3. Jobs, one after the other
 Keep the PC plugged in and awake (`powercfg /change standby-timeout-ac 0`; pause Windows Update). Each finished run prints `ok`; report any `FAIL`.
@@ -44,17 +45,24 @@ If a job is interrupted, start the same command again: finished runs are skipped
 
 **Job 1: circuit ideas with 6 qubits, 42 runs.** Done and merged on 27 December.
 
-**Job 2: new design (RTF) with 6 qubits (T=16, 32) and 4 qubits (T=32, 64), 20 runs**
+**Job 2: RT + final rotation (RTF) with 6 qubits (T=16, 32) and 4 qubits (T=32, 64), 20 runs.** Done and merged on 28 December.
 
     .\.venv\Scripts\python.exe scripts\run_grid.py --dir qlstm_rtf --pattern "*_n[46]_*" --jobs 4
 
 Results in `results/runs_qlstm_rtf` (the laptop runs `*_n8_*`, do not start those).
 
-**Job 3: circuit of the original QLSTM paper, 5 runs**
+**Job 3: circuit of the original QLSTM paper, 5 runs.** Done and merged on 28 December.
 
     .\.venv\Scripts\python.exe scripts\run_grid.py --dir qlstm_ideas --pattern "chen_*" --jobs 4
 
 Results in `results/runs_qlstm_chen`.
+
+**Job 4 (current): new design (RTF without re-uploading, random start) at the 7 sizes not trained yet, 35 runs.** One command; the sizes run in this order:
+
+    .\.venv\Scripts\python.exe scripts\run_grid.py --dir qlstm_sizes --pattern "*_T32_n6_*" "*_T16_n6_*" "*_T16_n8_*" "*_T32_n4_*" "*_T64_n4_*" "*_T64_n6_*" "*_T64_n8_*" --jobs 6
+
+First run it with `--dry-run` added: it must print `35 runs to do`. Results in `results/runs_qlstm_sizes`. The last sizes may not finish in one night:
+push what is finished when the user asks, and continue later with the same command. 4 qubits, T=16 exists already and the laptop runs 8 qubits, T=32: do not start those.
 
 The QRNN ablation is on hold: do not run it.
 
@@ -65,11 +73,11 @@ Before a new job, in `03_CODE` (nothing to commit, the branch only moves forward
     git switch pc2-results
     git merge --ff-only origin/main
 
-After each finished job, check that every run has a `metrics.json`, then (example: Job 2):
+After each finished job (or when the user asks for the finished part), check which runs have a `metrics.json`, then (example: Job 4):
 
-    git add results/runs_qlstm_rtf
+    git add results/runs_qlstm_sizes
     git status --short                                    # only files of that results folder may be listed as added
-    git commit -m "Add RTF results with 4 and 6 qubits (second PC)"
+    git commit -m "Add new design results at the other sizes (second PC)"
     git push origin pc2-results
 
 If Git asks for a name and an email, or GitHub for a login, let the user do it. If the push fails, zip the folder for a USB stick instead.

@@ -92,6 +92,33 @@ def test_starting_points():
     assert torch.allclose(ref(x), m(x), atol=1e-12)
 
 
+def test_zero_start():
+    """final_init zero: same function as the model without final rotation, and the final angles do learn."""
+    cfg = config_new()
+    m = build_model(cfg).double()
+    cfg["model"].update(final_rotation=False, final_init="normal")
+    ref = build_model(cfg).double()
+    with torch.no_grad():
+        ref.head.load_state_dict(m.head.state_dict())
+        for g in "ifoc":
+            assert (m.cell.vqc[g].weights[2] == 0).all() and (m.cell.vqc[g].weights[:2] != 0).all()
+            ref.cell.vqc[g].weights.copy_(m.cell.vqc[g].weights[:2])
+    torch.manual_seed(1)
+    x = torch.randn(6, 4, 8, dtype=torch.float64)
+    assert count_params(m) == 252
+    assert torch.allclose(m(x), ref(x), atol=1e-12)
+    opt = torch.optim.Adam(m.parameters(), lr=0.01)
+    for _ in range(3):
+        opt.zero_grad()
+        m(x).square().sum().backward()
+        opt.step()
+    assert all((m.cell.vqc[g].weights[2] != 0).all() for g in "ifoc")
+
+
+def config_new():
+    return load_config(ROOT / "configs" / "qlstm_new" / "qlstm_new_zero_T32_n8_lr0.01.yaml")
+
+
 def test_circuit_stats():
     for name in PARAMS:
         m = config(path(name))["model"]

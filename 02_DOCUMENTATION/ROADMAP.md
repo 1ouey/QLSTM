@@ -46,69 +46,50 @@ LSTM: lr 0.01 (better in all 12 comparisons, 2026-12-25). QLSTM: 0.01 as well (7
 
 Everything else is in section A3.
 
-## A3. Remaining plan in chronological order (2026-12-26, deadline 4 January 2027)
-Each step is still agreed with the user before it starts. **[main]** = needed for the handout or for our main claims; **[optional]** = extra, dropped first if we fall behind.
-The dates are targets.
+## A3. Remaining plan, in order
+Each step is agreed with the user before it starts. **[main]** = needed; **[optional]** = extra, dropped first if we fall behind. Results so far: PROJECT_LOG 6.15-6.21.
+**Baseline = our improved QLSTM (RT).** The handout's skeleton was only a starting point: it is not a model we compare with.
 
-**26 December: short checks on the QLSTM**
-1. [x] [main] LSTM hidden 3 with 8 features, T=32 (180 params): same-size comparison for the best QLSTM
-2. [x] [main] Two layers without re-uploading (T=16, n=4): is the gain from re-uploading or from the extra weights? Needs a small code option, checked against PennyLane
-3. [x] [optional] 10 more seeds (15 in total) for RT and for RT without RZ first / RX memory / large start angles: are the small effects real?
-4. [x] [optional] LSTM hidden 3 with 4 features, T=16 (132 params): same-size comparison for the 4-qubit QLSTM
-5. [x] [main] Record the results of 26 December in PROJECT_LOG and CLAUDE.md; commit and push when the user asks
+**1. Is the quantum part useful?**
+1. [x] [main] Classical swap (PROJECT_LOG 6.20: quantum +3.1 with 4 qubits, +4.7 with 8): each circuit of the improved QLSTM replaced by a small classical block, everything else unchanged (`src/quantum/swap.py`).
+   4 qubits, T=16, 15 seeds, and 8 qubits, T=32, 5 seeds; the other sizes afterwards if useful
 
-**26-27 December: QRNN**
-6. [x] [main] QRNN: agree on the design, implement, test, train (5 seeds)
+**2. New QLSTM: add the modification, fix the 8 qubits**
+2. [x] [main] Extra turn (final rotation), 4 qubits, T=16: 4 combinations, 10 seeds (`scripts/make_qlstm_combos.py`). Best: extra turn without re-uploading, 88.5 +- 2.0 (PROJECT_LOG 6.21)
+3. [ ] [main] (running, laptop) 8 qubits, T=32: extra turn without re-uploading, starting at zero or at random (`scripts/make_qlstm_new.py`), 5 seeds each, against 91.6 (RT) and 89.1 (RTF)
+4. [ ] [main] Choose the design together. Proposed rules: at least 2 points over 85.2 with 4 qubits, and at least 90 with 8 qubits and T=32. Otherwise the improved QLSTM stays
 
-6b. [ ] [main] Screening of the circuit ideas, code ready, PROJECT_LOG 6.18: 42 runs with 4 qubits (laptop), 42 with 6 qubits (second PC, `SECOND_PC.md`); a winner is then tested with 8 qubits
-6c. [ ] [main] Original (Chen) circuit as a reference, 5 seeds; QRNN ablation, 35 runs (second PC, after 6b); two features per qubit [optional]
+**3. Run everything with the chosen QLSTM, then freeze**
+5. [ ] [main] 4, 6, 8 qubits x T = 16, 32, 64, 5 seeds: the 7 missing sizes with the random start on the second PC (`scripts/make_qlstm_sizes.py`).
+   The modifications are not removed again one at a time (user decision): the report uses the ablation of the previous design (PROJECT_LOG 6.16) and says so
+6. [ ] [main] Classical swap and same-size LSTMs for the chosen design, where missing. **Freeze the QLSTM; no circuit changes after this**
+7. [ ] [main] QRNN with the frozen circuit (4 and 8 qubits, T=16)
+8. [ ] [main] Fix the number of epochs per model for the final training (proposed: median best epoch over the seeds)
 
-**27-28 December: is the quantum part useful?**
-7. [ ] [main] Classical-swap control: replace each circuit by a small classical block with the same inputs and outputs
-8. [ ] [optional] `concat_linear` (286 params, 32 quantum), T=16, 4 qubits
-9. [ ] [optional] Qubits alone: `concat_linear` with 4 / 6 / 8 qubits, features and hidden size fixed at 4
-10. [ ] [optional] Layer study: 1 to 5 layers at 4 qubits, T=16
-11. [ ] [optional] 1-layer version (T) with 6 and 8 qubits, T=16
-12. [ ] [optional] Small start angles with 8 qubits, T=32 (overnight): is training steadier there too?
+**4. Analyses, no new training of the QLSTM**
+9. [ ] [main] Training time per epoch, each model alone, laptop only; circuit depth and gate counts
+10. [ ] [main] Barren plateaus: gradient variance against the number of qubits and layers
+11. [ ] [main] Simulated noise on the trained models: gate noise, readout error, limited shots; validation people
+12. [ ] [main] IBM code tested on a noisy simulator
 
-**28 December: how reliable and general are the results?**
-13. [ ] [optional] Cross-validation by person (5 folds), 4-qubit RT and its LSTM
-14. [ ] [optional] Less training data (25 / 50 / 100%), QLSTM and same-size LSTM
-15. [ ] [optional] Data augmentation, both models
-16. [ ] [optional] Patience 100 on a few runs: does early stopping cut the QLSTM short?
-17. [ ] [main] Training time per epoch, each model measured alone (LSTM, QRNN, QLSTM 4 and 8 qubits; our simulator and PennyLane)
-18. [ ] [main] Barren plateaus: gradient variance against the number of qubits and layers
+**5. IBM and final test**
+13. [ ] [main] IBM Quantum run: classification only, trained 4-qubit model, about 10 free minutes. A: about 100 single time steps (about 40 s); B: 20 full validation
+    recordings (about 2.5 min). The IBM key never goes into the repository or the chat
+14. [ ] [main] Retrain every final model on train + validation people (21), preprocessing refitted, fixed epochs, 5 seeds
+15. [ ] [main] Evaluate once on the 9 test people
 
-**28-29 December: noise**
-19. [ ] [main] Simulated noise on the trained models, no retraining: gate noise, readout error, limited shots; 4 qubits first, on validation people
-20. [ ] [optional] Same study for 1 layer against 2 layers, and for 8 qubits if fast enough
-21. [ ] [optional] Training with noise (slow; a small test only)
-21b. [ ] [main] IBM Quantum run (handout extension "run on IBM Quantum and report noise"), decided 2026-12-26. Classification only, with the 4-qubit model
-    trained in simulation; free plan, about 10 minutes of quantum time. Test the code on a noisy simulator first. Then A: about 100 single time steps
-    (about 40 s), real against simulated circuit outputs; B: 20 full validation recordings (16 jobs in a row, about 2.5 min), agreement with the simulator.
-    Do it by 30 December because of the queue. The IBM key never goes into the repository or the chat
+**6. Statistics and report**
+16. [ ] [main] Statistics (paired by seed), confusion matrices, accuracy per person, AUC, all figures
+17. [ ] [main] Report: 15-20 pages, at least 10 references, ethics and limitations, "Tools used" section
 
-**29 December: freeze**
-22. [ ] [main] Freeze all models. Decide: which models and sizes go to the final test, start angles (default: keep the current design), number of epochs per model
-    (proposed: median best epoch over the 5 seeds; to be agreed)
+**7. Other deliverables**
+18. [ ] [main] Technical documentation (8-12 pages)
+19. [ ] [main] Slides (10-15, `.pdf` and `.pptx`), defense preparation, demo notebook
+20. [ ] [main] Demo video (3-5 min)
+21. [ ] [main] Packaging: folder, `.rar`, new USB drive, peer evaluations, checklist
 
-**29-30 December: final evaluation**
-23. [ ] [main] Retrain every final model on train + validation people (21), preprocessing refitted on them, no early stopping, 5 seeds (overnight)
-24. [ ] [main] Evaluate once on the 9 test people
-
-**30 December - 1 January: analysis and report**
-25. [ ] [main] Error analysis (confusion matrices, accuracy per person) and all figures
-26. [ ] [optional] Statistical comparison of the models, seed by seed
-27. [ ] [main] Report (15-20 pages, at least 10 references, "Tools used" section)
-28. [ ] [optional] IMDB with 64 tokens, in the background, only if everything above is done
-
-**2-3 January: other deliverables**
-29. [ ] [main] Technical documentation (8-12 pages)
-30. [ ] [main] Slides (10-15) and defense preparation
-31. [ ] [main] Demo video (3-5 min)
-32. [ ] [main] Packaging: folder, `.rar`, new USB drive, checklist
-
-**4 January: deadline**
+**Optional, only with time left:** QRNN ablation (35 runs) and QRNN at T = 32 and 64; two features per qubit; `concat_linear`; layer study; cross-validation by person;
+less training data; data augmentation; noise for 1 against 2 layers; training with noise; IMDB.
 
 ## B. Near future: the QLSTM ladder and its fair comparisons
 All at T = 16, 4 PCA features, hidden 4, 4 qubits, 1 layer unless stated.

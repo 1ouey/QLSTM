@@ -31,6 +31,7 @@ Ideas tested on top of the final design (2026-12-26, see IMPROVEMENTS.md):
     readout      "all"  -> "zx"       : measure Z and X on every qubit
     gate_range   "learned" -> "slot"  : one k and b per memory slot, and one strength per slot for the candidate
     final_rotation False -> True      : trainable RZ, RY on every qubit after the last CNOTs
+    final_init   "normal" -> "zero"   : the final rotation starts at angle 0, i.e. as the model without it
 
 simulator="pennylane" (reference), "formula" (exact closed form, 1 layer only, see formula.py) or
 "statevector" (exact, any number of layers, see statevector.py).
@@ -40,6 +41,7 @@ from torch import nn
 
 from .circuits import build_circuit, make_vqc_layer
 from .formula import FormulaVQC
+from .swap import ClassicalBlock
 from .statevector import StatevectorVQC
 
 GATES = ("i", "f", "o", "c")
@@ -52,6 +54,7 @@ class QLSTMCell(nn.Module):
                  encoding="concat_linear", device="default.qubit", diff_method="backprop",
                  readout="all", rot_order="ry_rz", memory_axis="RY", gate_range="fixed", init_std=0.1, entangler="chain",
                  angle_map="none", angle_scale="fixed", reupload=False, extra_angle="none", final_rotation=False,
+                 final_init="normal",
                  simulator="pennylane"):
         super().__init__()
         self.hidden_size, self.encoding = hidden_size, encoding
@@ -108,9 +111,23 @@ class QLSTMCell(nn.Module):
 
             def make():
                 return StatevectorVQC(n_qubits, n_layers, encoding, init_std, **options)
+        elif simulator == "classical":                                   # control: no circuit at all
+            if encoding != "paper" or readout != "all" or extra_angle != "none" or final_rotation:
+                raise ValueError("simulator='classical' replaces the plain circuit only")
+
+            def make():
+                return ClassicalBlock(n_qubits, init_std)
         else:
             raise ValueError(f"unknown simulator {simulator!r}")
         self.vqc = nn.ModuleDict({g: make() for g in GATES})
+        if final_init not in ("normal", "zero"):
+            raise ValueError(f"unknown final_init {final_init!r}")
+        if final_init == "zero":
+            if not final_rotation:
+                raise ValueError("final_init='zero' needs final_rotation")
+            with torch.no_grad():
+                for g in GATES:
+                    self.vqc[g].weights[n_layers] = 0
         if gate_range == "learned":
             self.scale = nn.ParameterDict({g: nn.Parameter(torch.tensor(GATE_SCALE_INIT)) for g in "ifo"})
             self.bias = nn.ParameterDict({g: nn.Parameter(torch.tensor(b)) for g, b in GATE_BIAS_INIT.items()})
