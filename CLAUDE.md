@@ -35,7 +35,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 
 ## Status
 - Done: data pipeline, classical LSTM grid (`results/runs_v2`, 5 seeds, 300 epochs, patience 30), majority baseline,
-  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 46 passing tests (`tests/`).
+  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 47 passing tests (`tests/`).
 - **LSTM baseline to use (lr 0.01, validation, 5 seeds; T=16/32/64):** F=H=4 89.9/91.0/89.1; F=H=6 95.4/93.5/93.4; F=H=8 95.3/96.2/95.0;
   hidden 2 at T=16 with F=4/6/8 (82/98/114 params, close to the QLSTM): 81.7/85.1/88.3. `results/runs_lstm_twins`.
 - Older LSTM grid (lr 0.001, always 4 features), T=16: hidden 4 (190 params) 88.9 +- 1.4;
@@ -59,6 +59,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
   Best: 6 qubits, T=16, 92.9 +- 0.9; 4 qubits, T=16: 88.5 +- 2.0. 8 qubits, T=64 still to run. Equal to the LSTM of the same size with 4 qubits, below it with 8.
   QRNN with the same circuit: 78.2 (4 qubits) / 82.1 (8), ablation done (6.24). Classical swap at every size (6.23): frozen design ahead at all 8 sizes, with more params.
   User decision: the one-at-a-time ablation is not repeated for the new design.
+- QRNN with T=64 (4 and 6 qubits) runs on a cloud computer (`02_DOCUMENTATION/REMOTE_JOB.md`); it has no write access, results come back as a zip to check and unpack in `03_CODE`.
 - **Every finished run in one table:** `03_CODE/results/ALL_RESULTS.md` (`python scripts/all_results.py` after new results). No result is deleted: all of them are used in the report.
 - **Two computers:** the second PC (Windows) follows `02_DOCUMENTATION/SECOND_PC.md`, only trains, and pushes to the branch `pc2-results`, never to `main`.
 - **Current plan and next steps: ROADMAP section A3** (chronological, main/optional; deadline 4 January 2027). Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;

@@ -1,5 +1,6 @@
 """Build a model from the config dict."""
 from ..classical.lstm import SmallLSTM
+from ..classical.rnn import SmallRNN
 from ..quantum.chen import ChenQLSTM
 from ..quantum.qlstm_cell import QLSTMClassifier
 from ..quantum.qrnn import QRNNClassifier
@@ -18,6 +19,8 @@ def build_model(cfg: dict):
     m, d = cfg["model"], cfg["data"]
     if m["type"] == "lstm":
         return SmallLSTM(d["n_features"], m["hidden_size"])
+    if m["type"] == "rnn":
+        return SmallRNN(d["n_features"], m["hidden_size"])
     if m["type"] == "qlstm":
         return QLSTMClassifier(
             input_size=d["n_features"], hidden_size=m["hidden_size"],

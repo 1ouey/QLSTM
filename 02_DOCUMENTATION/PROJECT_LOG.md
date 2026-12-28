@@ -472,6 +472,11 @@ RT, with the same number of params as the block, is behind it with 6 and 8 qubit
 Changes from the 4-qubit version: qubit 0 only -15.0; RY for memory -8.9; re-uploading back -6.3; no extra turn -5.4; one layer -4.9; no arctan -4.2;
 RY before RZ -1.4 (not clear); small start angles +0.6 (not clear). It supports the frozen circuit: the extra turn helps, re-uploading hurts.
 
+### 6.25 Classical RNN of about the QRNN's size; `results/runs_rnn_twins/`, `src/classical/rnn.py`, T=16, 5 seeds, validation
+4 features: RNN hidden 3 (51 params) 69.5 +- 5.5, QRNN 78.2 +- 0.7 (54): QRNN +8.7 (+1.1 to +16.4), 5 of 5 seeds.
+8 features: RNN hidden 5 (111 params) 86.8 +- 4.5, QRNN 82.1 +- 2.1 (102): QRNN -4.8 (-9.1 to -0.4), 1 of 5 seeds.
+The circuit helps the very small model only. QRNN at the other sizes: running (laptop T=16 and 32; `REMOTE_JOB.md` T=64 with 4 and 6 qubits).
+
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
   Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.

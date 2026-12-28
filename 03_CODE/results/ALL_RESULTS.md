@@ -3,7 +3,7 @@
 Written by `scripts/all_results.py`; run it again after new results. Accuracy and macro F1 in %, mean +- standard deviation over the seeds, on validation people.
 The test set has not been used. Explanations: `02_DOCUMENTATION/PROJECT_LOG.md`.
 
-Total: 806 runs.
+Total: 816 runs.
 
 ## `pilot`
 First 1-seed pilot (100 epochs, batch 256). Log 6.6
@@ -232,6 +232,14 @@ QRNN; new = circuit of the frozen QLSTM. Log 6.17, 6.24
 | qrnn_improved_T16_n8_lr0.01 | 86 | 5 (7, 42, 99, 123, 2024) | 72.4 +- 1.4 | 70.2 +- 1.4 | 115 |
 | qrnn_new_T16_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 78.2 +- 0.7 | 76.7 +- 0.8 | 140 |
 | qrnn_new_T16_n8_lr0.01 | 102 | 5 (7, 42, 99, 123, 2024) | 82.1 +- 2.1 | 80.8 +- 2.3 | 174 |
+
+## `runs_rnn_twins`
+Classical RNN about the size of the QRNN. Log 6.25
+
+| Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |
+|---|---|---|---|---|---|
+| rnn_T16_f4_h3_lr0.01 | 51 | 5 (7, 42, 99, 123, 2024) | 69.5 +- 5.5 | 66.1 +- 8.0 | 63 |
+| rnn_T16_f8_h5_lr0.01 | 111 | 5 (7, 42, 99, 123, 2024) | 86.8 +- 4.5 | 86.1 +- 4.7 | 103 |
 
 ## `runs_qrnn_new_ablation`
 New QRNN with one change at a time. Log 6.24

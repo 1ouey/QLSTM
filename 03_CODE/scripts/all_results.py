@@ -22,6 +22,7 @@ ABOUT = {
     "runs_qlstm_rtf": "RTF = RT + extra turn, other sizes. Log 6.19",
     "runs_qlstm_chen": "Circuit of the original QLSTM paper. Log 6.19",
     "runs_qrnn": "QRNN; new = circuit of the frozen QLSTM. Log 6.17, 6.24",
+    "runs_rnn_twins": "Classical RNN about the size of the QRNN. Log 6.25",
     "runs_qrnn_new_ablation": "New QRNN with one change at a time. Log 6.24",
     "runs_swap": "Circuits replaced by a classical block. Log 6.20, 6.23",
     "runs_qlstm_combos": "Extra turn combinations (new design), 10 seeds. Log 6.21",

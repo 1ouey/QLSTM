@@ -141,6 +141,24 @@ def test_new_ablation_configs():
             assert torch.allclose(a, b, atol=1e-10), f.stem
 
 
+def test_classical_twin():
+    """The plain RNN: sizes, the formula of the docstring, live weights, and the same data and training settings as the QRNN."""
+    for f, h, n_params in ((4, 3, 51), (8, 5, 111)):
+        cfg = load_config(ROOT / "configs" / "rnn_twins" / f"rnn_T16_f{f}_h{h}_lr0.01.yaml")
+        ref = load_config(ROOT / "configs" / "qrnn" / f"qrnn_new_T16_n{f}_lr0.01.yaml")
+        assert cfg["data"] == ref["data"] and cfg["train"] == ref["train"]
+        torch.manual_seed(0)
+        m, x = build_model(cfg).double(), data(f)
+        assert count_params(m) == n_params
+        r, s = m.rnn, x.new_zeros(8, h)
+        for t in range(x.shape[1]):
+            s = torch.tanh(x[:, t] @ r.weight_ih_l0.T + r.bias_ih_l0 + s @ r.weight_hh_l0.T + r.bias_hh_l0)
+        out = m(x)
+        assert torch.allclose(out, m.head(s), atol=1e-12)
+        out.square().sum().backward()
+        assert all((p.grad.abs() > 1e-12).all() for p in m.parameters())
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
