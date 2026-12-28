@@ -58,6 +58,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - **New design (candidate, not frozen; PROJECT_LOG 6.19-6.21):** RT + extra turn (`final_rotation`), without re-uploading, 132/192/252 params for 4/6/8 qubits.
   4 qubits, T=16: 88.5 +- 2.0 against 85.2 +- 2.3 for RT (10 seeds). Other sizes: `configs/qlstm_new`, `configs/qlstm_sizes`. Classical swap done: the circuit
   beats the classical block by 3.1 (4 qubits) and 4.7 points (8 qubits). User decision: the one-at-a-time ablation is not repeated for the new design.
+- **Every finished run in one table:** `03_CODE/results/ALL_RESULTS.md` (`python scripts/all_results.py` after new results). No result is deleted: all of them are used in the report.
 - **Two computers:** the second PC (Windows) follows `02_DOCUMENTATION/SECOND_PC.md`, only trains, and pushes to the branch `pc2-results`, never to `main`.
 - **Current plan and next steps: ROADMAP section A3** (chronological, main/optional; deadline 4 January 2027). Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;
   `concat_linear` 4q/1 layer = 286 params (only 32 quantum).

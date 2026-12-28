@@ -48,6 +48,7 @@ Everything else is in section A3.
 
 ## A3. Remaining plan, in order
 Each step is agreed with the user before it starts. **[main]** = needed; **[optional]** = extra, dropped first if we fall behind. Results so far: PROJECT_LOG 6.15-6.21.
+All finished runs in one table: `03_CODE/results/ALL_RESULTS.md` (update it with `python scripts/all_results.py`).
 **Baseline = our improved QLSTM (RT).** The handout's skeleton was only a starting point: it is not a model we compare with.
 
 **1. Is the quantum part useful?**
