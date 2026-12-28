@@ -3,7 +3,7 @@
 Written by `scripts/all_results.py`; run it again after new results. Accuracy and macro F1 in %, mean +- standard deviation over the seeds, on validation people.
 The test set has not been used. Explanations: `02_DOCUMENTATION/PROJECT_LOG.md`.
 
-Total: 862 runs.
+Total: 871 runs.
 
 ## `pilot`
 First 1-seed pilot (100 epochs, batch 256). Log 6.6
@@ -235,9 +235,10 @@ QRNN; new = circuit of the frozen QLSTM. Log 6.17, 6.24
 | qrnn_new_T16_n8_lr0.01 | 102 | 5 (7, 42, 99, 123, 2024) | 82.1 +- 2.1 | 80.8 +- 2.3 | 174 |
 | qrnn_new_T32_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 73.0 +- 1.7 | 71.5 +- 2.0 | 138 |
 | qrnn_new_T32_n6_lr0.01 | 78 | 5 (7, 42, 99, 123, 2024) | 74.2 +- 1.1 | 73.0 +- 1.1 | 129 |
-| qrnn_new_T32_n8_lr0.01 | 102 | 1 (2024) | 78.5 +- 0.0 | 76.2 +- 0.0 | 70 |
+| qrnn_new_T32_n8_lr0.01 | 102 | 5 (7, 42, 99, 123, 2024) | 78.8 +- 1.4 | 77.3 +- 1.5 | 146 |
 | qrnn_new_T64_n4_lr0.01 | 54 | 5 (7, 42, 99, 123, 2024) | 69.2 +- 0.4 | 67.9 +- 0.4 | 135 |
 | qrnn_new_T64_n6_lr0.01 | 78 | 5 (7, 42, 99, 123, 2024) | 70.4 +- 3.2 | 68.7 +- 2.9 | 115 |
+| qrnn_new_T64_n8_lr0.01 | 102 | 5 (7, 42, 99, 123, 2024) | 74.3 +- 1.3 | 72.4 +- 1.7 | 109 |
 
 ## `runs_rnn_twins`
 Classical RNN about the size of the QRNN. Log 6.25

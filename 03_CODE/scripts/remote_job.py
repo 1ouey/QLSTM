@@ -1,5 +1,5 @@
 """python scripts/remote_job.py check   -> repeats one short LSTM run and compares it with the known result
-python scripts/remote_job.py 4 | 6     -> QRNN, 64 time steps, 4 or 6 qubits, 5 seeds, 4 runs at once. Finished runs are skipped.
+python scripts/remote_job.py 4 | 6 | 8 -> QRNN, 64 time steps, 4, 6 or 8 qubits, 5 seeds, 4 runs at once. Finished runs are skipped.
 For a computer without access to the repository (02_DOCUMENTATION/REMOTE_JOB.md): after every finished run the QRNN results with
 64 steps are packed again into results.zip, in the main folder of the project."""
 import json

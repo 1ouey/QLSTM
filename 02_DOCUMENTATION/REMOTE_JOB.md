@@ -1,4 +1,4 @@
-# Job for a cloud computer: QRNN with 64 time steps (10 runs)
+# Job for a cloud computer: QRNN with 64 time steps (15 runs)
 You only download this repository: no login, no commit, no push, no pull request. The results go to the user as a zip file, nowhere else.
 Do not change the code, the configs or the seeds. If something fails, show the full error and stop. Other jobs in this repository are done by other computers.
 
@@ -17,3 +17,6 @@ Do not change the code, the configs or the seeds. If something fails, show the f
 7. After **every** finished run, `results.zip` in the main folder is written again. Give it to the user each time: the machine can be reset.
 8. Part 2, when part 1 is finished and its zip delivered: `python scripts/remote_job.py 6` (6 qubits, 5 runs).
 9. After a reset: unpack the last `results.zip` inside `03_CODE` and start the same command again. Finished runs are skipped.
+10. Part 3: `python scripts/remote_job.py 8` (8 qubits, 5 runs).
+
+All three parts were finished on 28 December, checked and added to `03_CODE/results/runs_qrnn`.

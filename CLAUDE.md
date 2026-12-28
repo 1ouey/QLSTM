@@ -59,7 +59,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
   Best: 6 qubits, T=16, 92.9 +- 0.9; 4 qubits, T=16: 88.5 +- 2.0. 8 qubits, T=64 still to run. Equal to the LSTM of the same size with 4 qubits, below it with 8.
   QRNN with the same circuit: 78.2 (4 qubits) / 82.1 (8), ablation done (6.24). Classical swap at every size (6.23): frozen design ahead at all 8 sizes, with more params.
   User decision: the one-at-a-time ablation is not repeated for the new design.
-- QRNN with T=64 (4 and 6 qubits) runs on a cloud computer (`02_DOCUMENTATION/REMOTE_JOB.md`); it has no write access, results come back as a zip to check and unpack in `03_CODE`.
+- QRNN (frozen circuit) complete at all 9 sizes (PROJECT_LOG 6.26): it loses 8 to 9 points from T=16 to T=64. T=64 was trained on a cloud computer without write access (`02_DOCUMENTATION/REMOTE_JOB.md`).
 - **Every finished run in one table:** `03_CODE/results/ALL_RESULTS.md` (`python scripts/all_results.py` after new results). No result is deleted: all of them are used in the report.
 - **Two computers:** the second PC (Windows) follows `02_DOCUMENTATION/SECOND_PC.md`, only trains, and pushes to the branch `pc2-results`, never to `main`.
 - **Current plan and next steps: ROADMAP section A3** (chronological, main/optional; deadline 4 January 2027). Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;

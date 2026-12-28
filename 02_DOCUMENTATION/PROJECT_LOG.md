@@ -483,13 +483,16 @@ The circuit helps the very small model only.
 |---|---|---|---|
 | 4 (54) | 78.2 +- 0.7 | 73.0 +- 1.7 | 69.2 +- 0.4 |
 | 6 (78) | 78.8 +- 4.4 | 74.2 +- 1.1 | 70.4 +- 3.2 |
-| 8 (102) | 82.1 +- 2.1 | running | not planned |
+| 8 (102) | 82.1 +- 2.1 | 78.8 +- 1.4 | 74.3 +- 1.3 |
 
 - With 4 qubits the QRNN loses about 9 points from T=16 to T=64, the frozen QLSTM less than 2 (88.5 / 87.7 / 86.9). The QLSTM is also bigger (132 params),
   so the gates are not shown to be the only cause. T changes the pooling of the same 2.56 s window: a larger T is a finer sampling, not a longer recording.
 - With 6 qubits: T=64 minus T=16 = -8.4 (-15.2 to -1.6, 5 of 5 seeds lower); T=32 minus T=16 = -4.6 (-9.6 to +0.4, 4 of 5 lower). At T=64, 6 qubits minus 4 qubits = +1.2 (-3.0 to +5.3):
-  more qubits do not clearly help. The frozen QLSTM with 6 qubits keeps 92.9 / 91.1 / 91.7.
-- T=64 (4 and 6 qubits) was trained on a cloud computer (Python 3.13, torch 2.15.0+cu132 on CPU, same package versions; `REMOTE_JOB.md`). For each run the config was compared
+  not clear. The frozen QLSTM with 6 qubits keeps 92.9 / 91.1 / 91.7.
+- With 8 qubits: T=64 minus T=16 = -7.7 (-12.2 to -3.3, 5 of 5 seeds lower); T=32 minus T=16 = -3.3 (-5.1 to -1.5, 5 of 5 lower). 8 qubits are the best QRNN at every T
+  (T=32: +4.6 over 6 qubits, +1.6 to +7.5; T=64: +4.0, -0.1 to +8.0), but the drop with T stays. QLSTM minus QRNN, 8 qubits, T=32: +12.8 (+11.3 to +14.3).
+- QRNN with 8 qubits minus the classical RNN of its size (F8 H5): -3.9 (-9.4 to +1.6) at T=32, -2.2 (-6.0 to +1.5) at T=64: no advantage.
+- T=64 was trained on a cloud computer (Python 3.13, torch 2.15.0+cu132 on CPU, same package versions; `REMOTE_JOB.md`). For each run the config was compared
   with ours and the validation accuracy recomputed from the returned weights: identical. Its training times are not used.
 
 ### 6.27 Do models without gates lose accuracy with more time steps? `results/runs_rnn_twins/`, 5 seeds, validation

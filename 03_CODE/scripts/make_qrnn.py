@@ -19,7 +19,7 @@ VERSIONS["new"] = {**VERSIONS["improved"], "reupload": False, "final_rotation": 
 def main():
     QRNN.mkdir(parents=True, exist_ok=True)
     for name, options in VERSIONS.items():
-        for n, steps in [(4, 16), (8, 16)] + ([(6, 16), (4, 32), (6, 32), (8, 32), (4, 64), (6, 64)] if name == "new" else []):
+        for n, steps in [(4, 16), (8, 16)] + ([(6, 16), (4, 32), (6, 32), (8, 32), (4, 64), (6, 64), (8, 64)] if name == "new" else []):
             c = base(f"qrnn_{name}_T{steps}_n{n}_lr0.01", steps, {
                 "type": "qrnn", "hidden_size": n, "n_qubits": n, "readout": "all", "entangler": "chain",
                 "simulator": "statevector", **options})
