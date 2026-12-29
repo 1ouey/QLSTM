@@ -49,7 +49,8 @@ def test_training_and_saved_preprocessing():
             loss = np.genfromtxt(Path(d) / "a/history.csv", delimiter=",", names=True)["train_loss"]
             print("     ", name, "loss", loss.round(3), "right", round(float((a.argmax(1) == y[:300]).mean()), 2))
             assert loss[1] < loss[0]
-            p = np.load(Path(d) / "a/preprocessing.npz")
+            with np.load(Path(d) / "a/preprocessing.npz") as f:         # closed again: Windows cannot delete an open file
+                p = dict(f)
             x = har.downsample((X[:9] - p["mu"]) / p["sd"], m["n_steps"])
             assert np.allclose(((x - p["mean"]) @ p["components"].T - p["pmu"]) / p["psd"], pre.transform(X[:9]), atol=1e-5)
 

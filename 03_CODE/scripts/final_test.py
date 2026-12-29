@@ -21,7 +21,8 @@ from src.training.train import metrics  # noqa: E402
 
 def probabilities(m, folder, X_raw):
     """Class probabilities of a trained final model, with the preprocessing saved by its training."""
-    p = np.load(folder / "preprocessing.npz")
+    with np.load(folder / "preprocessing.npz") as f:
+        p = dict(f)
     x = downsample((X_raw - p["mu"]) / p["sd"], m["n_steps"])
     x = ((x - p["mean"]) @ p["components"].T - p["pmu"]) / p["psd"]
     model = build_model({"model": m["model"], "data": {"n_features": m["n_features"], "n_steps": m["n_steps"]}})
