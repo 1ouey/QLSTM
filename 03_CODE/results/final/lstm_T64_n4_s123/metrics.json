@@ -1,0 +1,16 @@
+{
+ "name": "lstm_T64_n4",
+ "seed": 123,
+ "epochs": 50,
+ "n_params": 132,
+ "train_seconds": 14.688404067012016,
+ "train_loss": 0.35214207124398766,
+ "train_accuracy": 0.8571817192600653,
+ "windows": 7352,
+ "runtime": {
+  "threads": 1,
+  "deterministic": true,
+  "torch": "2.15.0+cpu",
+  "device": "cpu"
+ }
+}

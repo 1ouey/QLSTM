@@ -28,3 +28,7 @@ Same rules: only download, never push, change nothing. The rules and the list of
 3. As a background task with its output saved to a file: `python scripts/final_train.py duet` (4 runs at once, about 7 to 9 hours).
 4. After every finished run, `final.zip` in the main folder is written again: give it to the user regularly, at least every hour. The machine can be reset.
 5. After a reset: unpack the last `final.zip` inside `03_CODE` and start the same command again. Finished runs are skipped.
+
+### Last 10 runs (29 December)
+The 44 runs are done and in the repository. 10 more were added to the share `duet` in `plan.json`. Same 5 steps with a fresh `main.zip` in a new folder: the script must say `10 runs to do`.
+About 2 to 3 hours. `final.zip` then also contains the runs that were already finished.

@@ -1,0 +1,16 @@
+{
+ "name": "qlstm_T64_n4",
+ "seed": 123,
+ "epochs": 43,
+ "n_params": 132,
+ "train_seconds": 1728.0670156730012,
+ "train_loss": 0.2916288747816013,
+ "train_accuracy": 0.890778019586507,
+ "windows": 7352,
+ "runtime": {
+  "threads": 1,
+  "deterministic": true,
+  "torch": "2.15.0+cu132",
+  "device": "cpu"
+ }
+}

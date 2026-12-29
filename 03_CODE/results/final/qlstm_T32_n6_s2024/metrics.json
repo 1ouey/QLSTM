@@ -1,0 +1,16 @@
+{
+ "name": "qlstm_T32_n6",
+ "seed": 2024,
+ "epochs": 29,
+ "n_params": 192,
+ "train_seconds": 1162.1979254259968,
+ "train_loss": 0.18638339168488396,
+ "train_accuracy": 0.9276387377584331,
+ "windows": 7352,
+ "runtime": {
+  "threads": 1,
+  "deterministic": true,
+  "torch": "2.15.0+cu132",
+  "device": "cpu"
+ }
+}

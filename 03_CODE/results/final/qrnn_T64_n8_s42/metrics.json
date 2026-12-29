@@ -1,0 +1,16 @@
+{
+ "name": "qrnn_T64_n8",
+ "seed": 42,
+ "epochs": 84,
+ "n_params": 102,
+ "train_seconds": 6527.661168749008,
+ "train_loss": 0.5421767716049759,
+ "train_accuracy": 0.7591131664853101,
+ "windows": 7352,
+ "runtime": {
+  "threads": 1,
+  "deterministic": true,
+  "torch": "2.15.0+cpu",
+  "device": "cpu"
+ }
+}

@@ -33,7 +33,7 @@ ABOUT = {
 
 def main():
     groups = defaultdict(lambda: defaultdict(list))
-    for f in sorted(RES.rglob("metrics.json")):
+    for f in sorted(f for f in RES.rglob("metrics.json") if f.parent.parent != RES / "final"):   # final models have no validation score
         parts = f.relative_to(RES).parts
         groups[parts[0]]["/".join(parts[1:-1]).rsplit("_s", 1)[0]].append(json.loads(f.read_text(encoding="utf-8")))
     total = sum(len(r) for g in groups.values() for r in g.values())

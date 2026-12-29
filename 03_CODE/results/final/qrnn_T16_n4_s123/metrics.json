@@ -1,0 +1,16 @@
+{
+ "name": "qrnn_T16_n4",
+ "seed": 123,
+ "epochs": 110,
+ "n_params": 54,
+ "train_seconds": 663.3323587649975,
+ "train_loss": 0.577708654940712,
+ "train_accuracy": 0.7465995647442872,
+ "windows": 7352,
+ "runtime": {
+  "threads": 1,
+  "deterministic": true,
+  "torch": "2.15.0+cu132",
+  "device": "cpu"
+ }
+}

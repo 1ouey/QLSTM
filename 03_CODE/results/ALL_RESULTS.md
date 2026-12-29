@@ -3,7 +3,7 @@
 Written by `scripts/all_results.py`; run it again after new results. Accuracy and macro F1 in %, mean +- standard deviation over the seeds, on validation people.
 The test set has not been used. Explanations: `02_DOCUMENTATION/PROJECT_LOG.md`.
 
-Total: 871 runs.
+Total: 875 runs.
 
 ## `pilot`
 First 1-seed pilot (100 epochs, batch 256). Log 6.6
@@ -310,3 +310,4 @@ Frozen design at the other sizes. Log 6.22
 | qlstm_new_random_T32_n6_lr0.01 | 192 | 5 (7, 42, 99, 123, 2024) | 91.1 +- 0.6 | 90.9 +- 0.7 | 64 |
 | qlstm_new_random_T64_n4_lr0.01 | 132 | 5 (7, 42, 99, 123, 2024) | 86.9 +- 2.2 | 86.4 +- 2.4 | 95 |
 | qlstm_new_random_T64_n6_lr0.01 | 192 | 5 (7, 42, 99, 123, 2024) | 91.7 +- 2.8 | 91.5 +- 2.9 | 81 |
+| qlstm_new_random_T64_n8_lr0.01 | 252 | 4 (7, 42, 99, 2024) | 90.5 +- 1.8 | 90.3 +- 1.9 | 54 |

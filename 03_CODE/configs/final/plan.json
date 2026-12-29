@@ -770,13 +770,19 @@
    },
    "n_steps": 64,
    "n_features": 8,
-   "epochs": null,
-   "development_best_epochs": [],
+   "epochs": 30,
+   "development_best_epochs": [
+    15,
+    19,
+    30,
+    32
+   ],
    "train": {
     "lr": 0.01,
     "weight_decay": 0.0001,
     "batch_size": 64
-   }
+   },
+   "note": "seed 123 still running after more than 100 epochs with patience 30, so its best epoch is above 30: the median of the five is 30 in any case"
   },
   {
    "name": "qrnn_T64_n8",
@@ -1136,9 +1142,7 @@
    [
     "lstm_T16_n6",
     99
-   ]
-  ],
-  "pc2": [
+   ],
    [
     "qlstm_T64_n8",
     42
@@ -1152,42 +1156,6 @@
     123
    ],
    [
-    "qlstm_T64_n8",
-    2024
-   ],
-   [
-    "qlstm_T64_n8",
-    99
-   ],
-   [
-    "qlstm_T32_n8",
-    2024
-   ],
-   [
-    "qrnn_T32_n6",
-    99
-   ],
-   [
-    "qlstm_T32_n4",
-    123
-   ],
-   [
-    "qrnn_T32_n4",
-    123
-   ],
-   [
-    "qlstm_T32_n6",
-    7
-   ],
-   [
-    "qlstm_T16_n6",
-    99
-   ],
-   [
-    "qlstm_T16_n4",
-    42
-   ],
-   [
     "qlstm_T16_n4",
     7
    ],
@@ -1197,13 +1165,10 @@
    ],
    [
     "qlstm_T16_n4",
-    2024
-   ],
-   [
-    "qrnn_T16_n4",
     2024
    ]
   ],
+  "pc2": [],
   "duet": [
    [
     "qrnn_T32_n8",
@@ -1380,6 +1345,46 @@
    [
     "qrnn_T16_n4",
     7
+   ],
+   [
+    "qlstm_T64_n8",
+    2024
+   ],
+   [
+    "qlstm_T64_n8",
+    99
+   ],
+   [
+    "qlstm_T32_n8",
+    2024
+   ],
+   [
+    "qrnn_T32_n6",
+    99
+   ],
+   [
+    "qlstm_T32_n4",
+    123
+   ],
+   [
+    "qrnn_T32_n4",
+    123
+   ],
+   [
+    "qlstm_T32_n6",
+    7
+   ],
+   [
+    "qlstm_T16_n6",
+    99
+   ],
+   [
+    "qlstm_T16_n4",
+    42
+   ],
+   [
+    "qrnn_T16_n4",
+    2024
    ]
   ]
  }

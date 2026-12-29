@@ -1,0 +1,16 @@
+{
+ "name": "qrnn_T32_n6",
+ "seed": 2024,
+ "epochs": 93,
+ "n_params": 78,
+ "train_seconds": 1917.8983765220019,
+ "train_loss": 0.5943822161546859,
+ "train_accuracy": 0.727829162132753,
+ "windows": 7352,
+ "runtime": {
+  "threads": 1,
+  "deterministic": true,
+  "torch": "2.15.0+cu132",
+  "device": "cpu"
+ }
+}

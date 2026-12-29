@@ -1,0 +1,16 @@
+{
+ "name": "lstm_T32_n8",
+ "seed": 123,
+ "epochs": 27,
+ "n_params": 254,
+ "train_seconds": 6.268805257976055,
+ "train_loss": 0.12557685791116543,
+ "train_accuracy": 0.9519858541893362,
+ "windows": 7352,
+ "runtime": {
+  "threads": 1,
+  "deterministic": true,
+  "torch": "2.15.0+cpu",
+  "device": "cpu"
+ }
+}
