@@ -554,6 +554,25 @@ so a barren plateau does not explain why the QRNN is less accurate.
 - This is a vanishing gradient through time, not a barren plateau. It supports the role of the gates and the cell state but does not separate them.
 - The gradient is a local measure of influence. Checked against finite differences (`tests/test_barren.py`).
 
+### 6.30 Trained QLSTM on a real quantum computer (IBM Kingston, 29 December); `03_CODE/ibm/`, `results/ibm/`
+**Setup.** Frozen QLSTM, 4 qubits, T=16, seed 103: the seed closest to the mean accuracy (88.45 against 88.52), not the best. 20 validation recordings, drawn with a fixed random seed, six classes
+in turn; test people not used. The four gate circuits run side by side on 4 separate lines of 4 qubits (16 qubits, 24 CZ, depth 32), 1,024 shots, dynamical decoupling, reading errors
+corrected from |0...0> and |1...1> measured in every job. Open Plan, 258 of the 600 free seconds used. A = every step alone, memory from the exact simulator (1 job, 90 s);
+B = whole recording, memory from the computer (16 jobs in a row, 144 s).
+
+| | Same class as the exact simulator | Error of <Z>, raw / corrected (A) | Memory error at the last 4 steps, A / B |
+|---|---|---|---|
+| IBM Kingston | 20 of 20 (A and B) | 0.037 / 0.035 | 0.060 / 0.076 |
+| Simulated noise (Fez) | 20 of 20 (A and B) | 0.026 / 0.025 | 0.031 / 0.039 |
+| Random shots only | 20 of 20 (A and B) | 0.024 / 0.024 | 0.031 / 0.039 |
+
+- Right: 17 of 20 everywhere, the same as the exact simulator. 20 recordings are too few for an accuracy: the result is the agreement with the simulator.
+- In B the memory error grows for about 8 steps, then stays near 0.075: the errors do not explode over 16 steps.
+- The measured values shrink by about 6% (slope 0.94; 0.98 in the simulated noise). The noise model misses about a third of the real error. Reading errors: 0.3 to 0.4% (0 read as 1), 1.0% (1 read as 0).
+- First small test (2 recordings, 12 s): qubit 147 read 1 as 0 in 10.6% of the cases (calibration: 0.5% readout error), error of <Z> 0.22 on that qubit. It was excluded **before** the main run,
+  for its reading error and not for the answers of the model; second small test (12 s) passed. Both are kept in `results/ibm`.
+- Rehearsed on a noisy simulator first; the circuit equals our simulator to 3e-7 (`ibm/run_ibm.py check`).
+
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
   Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.

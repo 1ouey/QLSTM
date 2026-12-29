@@ -68,10 +68,10 @@ The handout's skeleton was only a starting point: it is not a model we compare w
 6. [ ] [main] Training time per epoch, each model alone, laptop only; circuit depth and gate counts
 7. [x] [main] Barren plateaus (PROJECT_LOG 6.28, 6.29): gradient variance against the number of qubits and layers
 8. [ ] [main] Simulated noise on the trained models: gate noise, readout error, limited shots; validation people
-9. [ ] [main] IBM code tested on a noisy simulator
+9. [x] [main] IBM code tested on a noisy simulator
 
 **5. IBM and final test**
-10. [ ] [main] IBM Quantum run: classification only, trained 4-qubit model, about 10 free minutes. A: about 100 single time steps (about 40 s); B: 20 full validation
+10. [x] [main] IBM Quantum run (PROJECT_LOG 6.30): classification only, trained 4-qubit model, about 10 free minutes. A: about 100 single time steps (about 40 s); B: 20 full validation
     recordings (about 2.5 min). The IBM key never goes into the repository or the chat
 11. [ ] [main] Retrain every final model on train + validation people (21), preprocessing refitted, fixed epochs, 5 seeds
 12. [ ] [main] Evaluate once on the 9 test people

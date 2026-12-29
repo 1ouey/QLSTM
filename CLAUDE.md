@@ -61,6 +61,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
   User decision: the one-at-a-time ablation is not repeated for the new design.
 - QRNN (frozen circuit) complete at all 9 sizes (PROJECT_LOG 6.26): it loses 8 to 9 points from T=16 to T=64. T=64 was trained on a cloud computer without write access (`02_DOCUMENTATION/REMOTE_JOB.md`).
 - Barren plateaus done (6.28 one circuit, 6.29 full QLSTM and QRNN): the last qubit halves its gradient variance per added qubit; the trained QRNN only uses its last 3 to 5 steps, the QLSTM all.
+- IBM run done (6.30): 4-qubit QLSTM on ibm_kingston, 20 validation recordings, same class as the simulator in 20 of 20; 342 free seconds left. Key saved outside the repo (account name `qlstm`).
 - **Every finished run in one table:** `03_CODE/results/ALL_RESULTS.md` (`python scripts/all_results.py` after new results). No result is deleted: all of them are used in the report.
 - **Two computers:** the second PC (Windows) follows `02_DOCUMENTATION/SECOND_PC.md`, only trains, and pushes to the branch `pc2-results`, never to `main`.
 - **Current plan and next steps: ROADMAP section A3** (chronological, main/optional; deadline 4 January 2027). Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;
