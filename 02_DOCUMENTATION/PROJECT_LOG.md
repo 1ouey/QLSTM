@@ -544,13 +544,13 @@ so a barren plateau does not explain why the QRNN is less accurate.
 |---|---|---|---|---|
 | QLSTM, 4 qubits | 0.70 | 0.41 | 0.71 | 16 / 32 / 64 (all) |
 | QLSTM, 6 qubits | 0.87 | 0.59 | 0.30 | 16 / 32 / 64 (all) |
-| QLSTM, 8 qubits | 0.76 | 0.40 | not trained yet | 16 / 32 / - (all) |
+| QLSTM, 8 qubits | 0.76 | 0.40 | 0.20 | 16 / 32 / 64 (all) |
 | QRNN, 4 qubits | 0.015 | 0.001 | 2e-6 | 5 / 5 / 5 |
 | QRNN, 6 qubits | 0.004 | 5e-5 | 3e-6 | 4 / 4 / 5 |
 | QRNN, 8 qubits | 0.011 | 0.005 | 2e-7 | 4 / 4 / 3 |
 
 - The trained QRNN uses only its last 3 to 5 steps, whatever T is. These cover about 0.5 to 0.8 s of the 2.56 s window at T=16 and 0.1 to 0.2 s at T=64: this fits its loss of accuracy with T (6.26, 6.27).
-- The trained QLSTM uses every step. At a random start it already forgets much less (T=64, first step, 4 qubits: 3e-4 against 6e-21).
+- The trained QLSTM uses every step (median over the models; exception: with 8 qubits and T=64, seed 123 alone keeps 28 of 64 steps above 0.1, first step 0.04). At a random start it already forgets much less (T=64, first step, 4 qubits: 3e-4 against 6e-21).
 - This is a vanishing gradient through time, not a barren plateau. It supports the role of the gates and the cell state but does not separate them.
 - The gradient is a local measure of influence. Checked against finite differences (`tests/test_barren.py`).
 
@@ -625,6 +625,29 @@ Same 20 validation recordings, T=16, whole recording on the computer (part B, 16
 - Bad qubit: the first try with 6 qubits stopped after one step by an automatic check fixed before the run (error above 0.1 on a qubit or reading errors above 5%): qubit 106, error 0.124.
   It was excluded like 147; the data of that step are kept.
 - Free time: 555 of 600 seconds used in total, 45 left. Rehearsed before: 20 of 20 for both sizes with simulated noise and with random shots only.
+
+### 6.34 FINAL TEST (9 test people, once), `results/final_test/`
+135 models trained on the 21 other people (`scripts/final_train.py`), tested once with `scripts/final_test.py`; statistics: `scripts/final_stats.py` (reads the saved probabilities).
+Accuracy in %, mean +- sd over 5 seeds. Main table: T=16. Majority class 18.2.
+
+| Model | T=16 | T=32 | T=64 |
+|---|---|---|---|
+| QLSTM, n=4 | 80.9 +- 1.7 | 83.2 +- 1.8 | 79.8 +- 2.1 |
+| QLSTM, n=6 | 85.8 +- 0.9 | 85.6 +- 1.5 | 85.0 +- 1.2 |
+| QLSTM, n=8 | 86.8 +- 1.0 | 87.4 +- 1.5 | 86.9 +- 1.5 |
+| LSTM, n=4 | 82.4 +- 1.9 | 80.5 +- 2.3 | 78.4 +- 1.0 |
+| LSTM, n=6 | 88.1 +- 0.8 | 87.8 +- 0.8 | 86.8 +- 1.5 |
+| LSTM, n=8 | 88.2 +- 0.7 | 88.2 +- 0.8 | 87.1 +- 1.3 |
+| QRNN, n=4 | 69.5 +- 0.6 | 67.5 +- 1.3 | 65.6 +- 1.5 |
+| QRNN, n=6 | 72.3 +- 1.5 | 69.0 +- 0.4 | 66.2 +- 0.7 |
+| QRNN, n=8 | 74.9 +- 2.3 | 71.8 +- 2.0 | 70.0 +- 1.1 |
+
+- QLSTM minus LSTM at T=16: -1.5 / -2.3 / -1.4 points (n=4/6/8); between people: -2.8 to -0.2, -5.1 to 0.5, -3.0 to 0.2. After Holm over the 9 sizes only n=6, T=32 is clear (between people, -2.2, p 0.006). No advantage of the QLSTM.
+- QLSTM minus QRNN: +11.4 to +18.9 points, clear at all 9 sizes, better for 9 of 9 people every time.
+- T=64 minus T=16: QRNN -3.9 / -6.1 / -4.9 (clear), QLSTM -1.1 / -0.8 / +0.1 (not clear), LSTM -4.0 (clear with n=4) / -1.3 / -1.1.
+- Every model is about 4 to 9 points lower than on the validation people. Person 10 is the hardest for all models (50 to 66% at T=16); best and worst person differ by 32 to 43 points.
+- Known limit: the classical block, the classical RNN and the 156-weight LSTM were not in the final plan (validation only; user decision, 29 December).
+- An earlier classical project (`python/QLSTM_project`, another LSTM on 9 signals x 128 steps) already scored the test people (91.9% and 90.1 +- 1.0%). No sign that it influenced the QLSTM or QRNN; to be said in the report.
 
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.

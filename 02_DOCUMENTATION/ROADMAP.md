@@ -75,7 +75,7 @@ The handout's skeleton was only a starting point: it is not a model we compare w
 10. [x] [main] IBM Quantum run (PROJECT_LOG 6.30): classification only, trained 4-qubit model, about 10 free minutes. A: about 100 single time steps (about 40 s); B: 20 full validation
     recordings (about 2.5 min). The IBM key never goes into the repository or the chat
 11. [ ] [main] (`scripts/final_train.py`, 3 computers) Retrain every final model on train + validation people (21), preprocessing refitted, fixed epochs, 5 seeds
-12. [ ] [main] (`scripts/final_test.py`, laptop only) Evaluate once on the 9 test people
+12. [x] [main] (`scripts/final_test.py`, laptop only) Evaluate once on the 9 test people
 
 **6. Statistics and report**
 13. [ ] [main] Statistics (paired by seed), confusion matrices, accuracy per person, AUC, all figures

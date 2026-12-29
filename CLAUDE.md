@@ -63,6 +63,8 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - Barren plateaus done (6.28 one circuit, 6.29 full QLSTM and QRNN): the last qubit halves its gradient variance per added qubit; the trained QRNN only uses its last 3 to 5 steps, the QLSTM all.
 - IBM run done (6.30): 4-qubit QLSTM on ibm_kingston, 20 validation recordings, same class as the simulator in 20 of 20; then 6 and 8 qubits: 18 and 19 of 20 (6.33); 45 free seconds left. Key saved outside the repo (account name `qlstm`).
 - Training times and depth (6.31) and simulated noise at 4, 6, 8 qubits (6.32) done: near IBM noise every model loses under 2 points; the QRNN is more fragile than the QLSTM.
+- **FINAL TEST DONE (29 December, once; PROJECT_LOG 6.34, `results/final_test/`, `scripts/final_stats.py`).** T=16, n=4/6/8: QLSTM 80.9/85.8/86.8, LSTM 82.4/88.1/88.2, QRNN 69.5/72.3/74.9.
+  LSTM slightly ahead, QLSTM far ahead of the QRNN at all 9 sizes. No more training (user decision); never change the models or run the test again. First report draft in `01_REPORT/`, a new version is planned.
 - **Every finished run in one table:** `03_CODE/results/ALL_RESULTS.md` (`python scripts/all_results.py` after new results). No result is deleted: all of them are used in the report.
 - **Two computers:** the second PC (Windows) follows `02_DOCUMENTATION/SECOND_PC.md`, only trains, and pushes to the branch `pc2-results`, never to `main`.
 - **Current plan and next steps: ROADMAP section A3** (chronological, main/optional; deadline 4 January 2027). Sizes: `paper` 4q/1 layer = 62 params, 5 layers = 190;

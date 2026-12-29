@@ -1,0 +1,16 @@
+{
+ "name": "qlstm_T16_n6",
+ "seed": 99,
+ "epochs": 57,
+ "n_params": 192,
+ "train_seconds": 1418.5408882189995,
+ "train_loss": 0.17207081821038753,
+ "train_accuracy": 0.9294069640914037,
+ "windows": 7352,
+ "runtime": {
+  "threads": 1,
+  "deterministic": true,
+  "torch": "2.15.0+cu132",
+  "device": "cpu"
+ }
+}
