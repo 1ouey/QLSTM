@@ -20,7 +20,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 - Test set is used ONCE at the end for all frozen models (`evaluate_test: true`); develop on validation only.
 - Final protocol (agreed 2026-12-25): validation people are used for all design choices; once everything is frozen, retrain every final model
   (QLSTM, LSTM, QRNN) on train + validation people (21), then test once on the 9 test people. No early stopping there: fix the number of epochs
-  beforehand from the development runs (proposed rule: median best epoch over the 5 seeds, per model; not agreed yet). Refit the preprocessing on the 21 people.
+  beforehand from the development runs (agreed 2026-12-29: median best epoch over the seeds, per model; `configs/final/plan.json`, 27 models x 5 seeds, main table T=16). Refit the preprocessing on the 21 people.
 - Scope: everything in the PDF. Noise: a simulated study first, then a small IBM Quantum run (changed 2026-12-26: classification only, trained 4-qubit model,
   free 10 minutes; ROADMAP A3 step 21b). Never put the IBM key in the repository.
 
@@ -35,7 +35,7 @@ No GPU: everything runs on the CPU of this laptop (i5-1135G7), decided 2026-12-2
 
 ## Status
 - Done: data pipeline, classical LSTM grid (`results/runs_v2`, 5 seeds, 300 epochs, patience 30), majority baseline,
-  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 53 passing tests (`tests/`).
+  metrics/aggregation tooling, optional CUDA support (untested on a real GPU), 56 passing tests (`tests/`).
 - **LSTM baseline to use (lr 0.01, validation, 5 seeds; T=16/32/64):** F=H=4 89.9/91.0/89.1; F=H=6 95.4/93.5/93.4; F=H=8 95.3/96.2/95.0;
   hidden 2 at T=16 with F=4/6/8 (82/98/114 params, close to the QLSTM): 81.7/85.1/88.3. `results/runs_lstm_twins`.
 - Older LSTM grid (lr 0.001, always 4 features), T=16: hidden 4 (190 params) 88.9 +- 1.4;

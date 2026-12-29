@@ -1,0 +1,1386 @@
+{
+ "seeds": [
+  42,
+  7,
+  123,
+  2024,
+  99
+ ],
+ "models": [
+  {
+   "name": "qlstm_T16_n4",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 4,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 4,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 16,
+   "n_features": 4,
+   "epochs": 93,
+   "development_best_epochs": [
+    9,
+    33,
+    43,
+    64,
+    89,
+    96,
+    96,
+    114,
+    129,
+    134
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T16_n4",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 4,
+    "n_qubits": 4,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 16,
+   "n_features": 4,
+   "epochs": 110,
+   "development_best_epochs": [
+    48,
+    62,
+    110,
+    120,
+    210
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T16_n4",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 3
+   },
+   "n_steps": 16,
+   "n_features": 4,
+   "epochs": 87,
+   "development_best_epochs": [
+    37,
+    48,
+    87,
+    93,
+    122
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qlstm_T16_n6",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 6,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 6,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 16,
+   "n_features": 6,
+   "epochs": 57,
+   "development_best_epochs": [
+    15,
+    51,
+    57,
+    65,
+    89
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T16_n6",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 6,
+    "n_qubits": 6,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 16,
+   "n_features": 6,
+   "epochs": 118,
+   "development_best_epochs": [
+    33,
+    86,
+    118,
+    161,
+    235
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T16_n6",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 4
+   },
+   "n_steps": 16,
+   "n_features": 6,
+   "epochs": 19,
+   "development_best_epochs": [
+    10,
+    18,
+    19,
+    33,
+    63
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qlstm_T16_n8",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 8,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 8,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 16,
+   "n_features": 8,
+   "epochs": 31,
+   "development_best_epochs": [
+    14,
+    19,
+    31,
+    45,
+    67
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T16_n8",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 8,
+    "n_qubits": 8,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 16,
+   "n_features": 8,
+   "epochs": 132,
+   "development_best_epochs": [
+    53,
+    72,
+    132,
+    195,
+    287
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T16_n8",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 4
+   },
+   "n_steps": 16,
+   "n_features": 8,
+   "epochs": 24,
+   "development_best_epochs": [
+    11,
+    23,
+    24,
+    28,
+    53
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qlstm_T32_n4",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 4,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 4,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 32,
+   "n_features": 4,
+   "epochs": 83,
+   "development_best_epochs": [
+    57,
+    65,
+    83,
+    86,
+    107
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T32_n4",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 4,
+    "n_qubits": 4,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 32,
+   "n_features": 4,
+   "epochs": 99,
+   "development_best_epochs": [
+    82,
+    93,
+    99,
+    132,
+    132
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T32_n4",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 3
+   },
+   "n_steps": 32,
+   "n_features": 4,
+   "epochs": 43,
+   "development_best_epochs": [
+    13,
+    37,
+    43,
+    62,
+    72
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qlstm_T32_n6",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 6,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 6,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 32,
+   "n_features": 6,
+   "epochs": 29,
+   "development_best_epochs": [
+    15,
+    18,
+    29,
+    49,
+    57
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T32_n6",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 6,
+    "n_qubits": 6,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 32,
+   "n_features": 6,
+   "epochs": 93,
+   "development_best_epochs": [
+    38,
+    79,
+    93,
+    134,
+    150
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T32_n6",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 4
+   },
+   "n_steps": 32,
+   "n_features": 6,
+   "epochs": 23,
+   "development_best_epochs": [
+    15,
+    20,
+    23,
+    24,
+    25
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qlstm_T32_n8",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 8,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 8,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 32,
+   "n_features": 8,
+   "epochs": 29,
+   "development_best_epochs": [
+    14,
+    21,
+    29,
+    33,
+    52
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T32_n8",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 8,
+    "n_qubits": 8,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 32,
+   "n_features": 8,
+   "epochs": 115,
+   "development_best_epochs": [
+    40,
+    88,
+    115,
+    137,
+    198
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T32_n8",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 4
+   },
+   "n_steps": 32,
+   "n_features": 8,
+   "epochs": 27,
+   "development_best_epochs": [
+    15,
+    22,
+    27,
+    27,
+    36
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qlstm_T64_n4",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 4,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 4,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 64,
+   "n_features": 4,
+   "epochs": 43,
+   "development_best_epochs": [
+    29,
+    40,
+    43,
+    97,
+    118
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T64_n4",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 4,
+    "n_qubits": 4,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 64,
+   "n_features": 4,
+   "epochs": 108,
+   "development_best_epochs": [
+    34,
+    75,
+    108,
+    108,
+    201
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T64_n4",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 3
+   },
+   "n_steps": 64,
+   "n_features": 4,
+   "epochs": 50,
+   "development_best_epochs": [
+    34,
+    43,
+    50,
+    110,
+    113
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qlstm_T64_n6",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 6,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 6,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 64,
+   "n_features": 6,
+   "epochs": 38,
+   "development_best_epochs": [
+    20,
+    30,
+    38,
+    59,
+    106
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T64_n6",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 6,
+    "n_qubits": 6,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 64,
+   "n_features": 6,
+   "epochs": 82,
+   "development_best_epochs": [
+    34,
+    71,
+    82,
+    103,
+    137
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T64_n6",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 4
+   },
+   "n_steps": 64,
+   "n_features": 6,
+   "epochs": 40,
+   "development_best_epochs": [
+    7,
+    8,
+    40,
+    48,
+    52
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qlstm_T64_n8",
+   "model": {
+    "angle_map": "arctan",
+    "encoding": "paper",
+    "entangler": "chain",
+    "gate_range": "learned",
+    "hidden_size": 8,
+    "init_std": 1.0,
+    "memory_axis": "RX",
+    "n_layers": 2,
+    "n_qubits": 8,
+    "readout": "all",
+    "reupload": false,
+    "rot_order": "rz_ry",
+    "simulator": "statevector",
+    "type": "qlstm",
+    "final_rotation": true,
+    "final_init": "normal"
+   },
+   "n_steps": 64,
+   "n_features": 8,
+   "epochs": null,
+   "development_best_epochs": [],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "qrnn_T64_n8",
+   "model": {
+    "type": "qrnn",
+    "hidden_size": 8,
+    "n_qubits": 8,
+    "readout": "all",
+    "entangler": "chain",
+    "simulator": "statevector",
+    "n_layers": 2,
+    "rot_order": "rz_ry",
+    "memory_axis": "RX",
+    "reupload": false,
+    "angle_map": "arctan",
+    "init": "normal",
+    "init_std": 1.0,
+    "final_rotation": true
+   },
+   "n_steps": 64,
+   "n_features": 8,
+   "epochs": 84,
+   "development_best_epochs": [
+    59,
+    77,
+    84,
+    86,
+    91
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  },
+  {
+   "name": "lstm_T64_n8",
+   "model": {
+    "type": "lstm",
+    "hidden_size": 4
+   },
+   "n_steps": 64,
+   "n_features": 8,
+   "epochs": 20,
+   "development_best_epochs": [
+    10,
+    17,
+    20,
+    43,
+    45
+   ],
+   "train": {
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "batch_size": 64
+   }
+  }
+ ],
+ "share": {
+  "laptop": [
+   [
+    "qrnn_T64_n8",
+    42
+   ],
+   [
+    "qrnn_T64_n8",
+    99
+   ],
+   [
+    "qrnn_T64_n8",
+    7
+   ],
+   [
+    "qrnn_T64_n8",
+    123
+   ],
+   [
+    "qrnn_T64_n8",
+    2024
+   ],
+   [
+    "qlstm_T64_n6",
+    123
+   ],
+   [
+    "qlstm_T64_n6",
+    2024
+   ],
+   [
+    "qlstm_T64_n6",
+    99
+   ],
+   [
+    "qrnn_T64_n4",
+    99
+   ],
+   [
+    "qlstm_T32_n8",
+    42
+   ],
+   [
+    "qlstm_T32_n8",
+    7
+   ],
+   [
+    "qrnn_T16_n8",
+    99
+   ],
+   [
+    "qrnn_T16_n8",
+    123
+   ],
+   [
+    "qrnn_T16_n8",
+    2024
+   ],
+   [
+    "qlstm_T64_n4",
+    42
+   ],
+   [
+    "qlstm_T64_n4",
+    7
+   ],
+   [
+    "qlstm_T32_n4",
+    2024
+   ],
+   [
+    "qlstm_T32_n4",
+    42
+   ],
+   [
+    "qlstm_T16_n8",
+    7
+   ],
+   [
+    "qlstm_T16_n8",
+    123
+   ],
+   [
+    "qrnn_T32_n4",
+    7
+   ],
+   [
+    "qrnn_T32_n4",
+    42
+   ],
+   [
+    "qrnn_T32_n4",
+    99
+   ],
+   [
+    "qrnn_T16_n6",
+    99
+   ],
+   [
+    "qrnn_T16_n6",
+    42
+   ],
+   [
+    "qlstm_T32_n6",
+    42
+   ],
+   [
+    "qlstm_T32_n6",
+    99
+   ],
+   [
+    "qlstm_T16_n6",
+    2024
+   ],
+   [
+    "qlstm_T16_n6",
+    123
+   ],
+   [
+    "qlstm_T16_n4",
+    99
+   ],
+   [
+    "lstm_T64_n4",
+    42
+   ],
+   [
+    "lstm_T64_n4",
+    7
+   ],
+   [
+    "lstm_T64_n4",
+    123
+   ],
+   [
+    "lstm_T64_n4",
+    2024
+   ],
+   [
+    "lstm_T64_n4",
+    99
+   ],
+   [
+    "lstm_T16_n4",
+    42
+   ],
+   [
+    "lstm_T16_n4",
+    7
+   ],
+   [
+    "lstm_T16_n4",
+    123
+   ],
+   [
+    "lstm_T16_n4",
+    2024
+   ],
+   [
+    "lstm_T16_n4",
+    99
+   ],
+   [
+    "lstm_T64_n6",
+    42
+   ],
+   [
+    "lstm_T64_n6",
+    123
+   ],
+   [
+    "lstm_T64_n6",
+    99
+   ],
+   [
+    "lstm_T64_n6",
+    7
+   ],
+   [
+    "lstm_T64_n6",
+    2024
+   ],
+   [
+    "lstm_T32_n4",
+    7
+   ],
+   [
+    "lstm_T32_n4",
+    2024
+   ],
+   [
+    "lstm_T32_n4",
+    42
+   ],
+   [
+    "lstm_T32_n4",
+    123
+   ],
+   [
+    "lstm_T32_n4",
+    99
+   ],
+   [
+    "lstm_T64_n8",
+    42
+   ],
+   [
+    "lstm_T64_n8",
+    123
+   ],
+   [
+    "lstm_T64_n8",
+    99
+   ],
+   [
+    "lstm_T64_n8",
+    7
+   ],
+   [
+    "lstm_T64_n8",
+    2024
+   ],
+   [
+    "lstm_T32_n8",
+    7
+   ],
+   [
+    "lstm_T32_n8",
+    2024
+   ],
+   [
+    "lstm_T32_n8",
+    42
+   ],
+   [
+    "lstm_T32_n8",
+    123
+   ],
+   [
+    "lstm_T32_n8",
+    99
+   ],
+   [
+    "lstm_T32_n6",
+    42
+   ],
+   [
+    "lstm_T32_n6",
+    123
+   ],
+   [
+    "lstm_T32_n6",
+    99
+   ],
+   [
+    "lstm_T32_n6",
+    7
+   ],
+   [
+    "lstm_T32_n6",
+    2024
+   ],
+   [
+    "lstm_T16_n8",
+    123
+   ],
+   [
+    "lstm_T16_n8",
+    99
+   ],
+   [
+    "lstm_T16_n8",
+    42
+   ],
+   [
+    "lstm_T16_n8",
+    7
+   ],
+   [
+    "lstm_T16_n8",
+    2024
+   ],
+   [
+    "lstm_T16_n6",
+    7
+   ],
+   [
+    "lstm_T16_n6",
+    2024
+   ],
+   [
+    "lstm_T16_n6",
+    42
+   ],
+   [
+    "lstm_T16_n6",
+    123
+   ],
+   [
+    "lstm_T16_n6",
+    99
+   ]
+  ],
+  "pc2": [
+   [
+    "qlstm_T64_n8",
+    42
+   ],
+   [
+    "qlstm_T64_n8",
+    7
+   ],
+   [
+    "qlstm_T64_n8",
+    123
+   ],
+   [
+    "qlstm_T64_n8",
+    2024
+   ],
+   [
+    "qlstm_T64_n8",
+    99
+   ],
+   [
+    "qlstm_T32_n8",
+    2024
+   ],
+   [
+    "qrnn_T32_n6",
+    99
+   ],
+   [
+    "qlstm_T32_n4",
+    123
+   ],
+   [
+    "qrnn_T32_n4",
+    123
+   ],
+   [
+    "qlstm_T32_n6",
+    7
+   ],
+   [
+    "qlstm_T16_n6",
+    99
+   ],
+   [
+    "qlstm_T16_n4",
+    42
+   ],
+   [
+    "qlstm_T16_n4",
+    7
+   ],
+   [
+    "qlstm_T16_n4",
+    123
+   ],
+   [
+    "qlstm_T16_n4",
+    2024
+   ],
+   [
+    "qrnn_T16_n4",
+    2024
+   ]
+  ],
+  "duet": [
+   [
+    "qrnn_T32_n8",
+    42
+   ],
+   [
+    "qrnn_T32_n8",
+    99
+   ],
+   [
+    "qrnn_T32_n8",
+    7
+   ],
+   [
+    "qrnn_T32_n8",
+    123
+   ],
+   [
+    "qrnn_T32_n8",
+    2024
+   ],
+   [
+    "qrnn_T64_n6",
+    42
+   ],
+   [
+    "qrnn_T64_n6",
+    2024
+   ],
+   [
+    "qrnn_T64_n6",
+    7
+   ],
+   [
+    "qrnn_T64_n6",
+    99
+   ],
+   [
+    "qrnn_T64_n6",
+    123
+   ],
+   [
+    "qlstm_T64_n6",
+    7
+   ],
+   [
+    "qlstm_T64_n6",
+    42
+   ],
+   [
+    "qrnn_T64_n4",
+    2024
+   ],
+   [
+    "qrnn_T64_n4",
+    7
+   ],
+   [
+    "qrnn_T64_n4",
+    123
+   ],
+   [
+    "qrnn_T64_n4",
+    42
+   ],
+   [
+    "qlstm_T32_n8",
+    99
+   ],
+   [
+    "qlstm_T32_n8",
+    123
+   ],
+   [
+    "qrnn_T16_n8",
+    7
+   ],
+   [
+    "qrnn_T16_n8",
+    42
+   ],
+   [
+    "qrnn_T32_n6",
+    123
+   ],
+   [
+    "qrnn_T32_n6",
+    2024
+   ],
+   [
+    "qrnn_T32_n6",
+    7
+   ],
+   [
+    "qrnn_T32_n6",
+    42
+   ],
+   [
+    "qlstm_T64_n4",
+    99
+   ],
+   [
+    "qlstm_T64_n4",
+    2024
+   ],
+   [
+    "qlstm_T64_n4",
+    123
+   ],
+   [
+    "qlstm_T32_n4",
+    7
+   ],
+   [
+    "qlstm_T32_n4",
+    99
+   ],
+   [
+    "qlstm_T16_n8",
+    2024
+   ],
+   [
+    "qlstm_T16_n8",
+    99
+   ],
+   [
+    "qlstm_T16_n8",
+    42
+   ],
+   [
+    "qrnn_T32_n4",
+    2024
+   ],
+   [
+    "qrnn_T16_n6",
+    123
+   ],
+   [
+    "qrnn_T16_n6",
+    2024
+   ],
+   [
+    "qrnn_T16_n6",
+    7
+   ],
+   [
+    "qlstm_T32_n6",
+    123
+   ],
+   [
+    "qlstm_T32_n6",
+    2024
+   ],
+   [
+    "qlstm_T16_n6",
+    42
+   ],
+   [
+    "qlstm_T16_n6",
+    7
+   ],
+   [
+    "qrnn_T16_n4",
+    123
+   ],
+   [
+    "qrnn_T16_n4",
+    99
+   ],
+   [
+    "qrnn_T16_n4",
+    42
+   ],
+   [
+    "qrnn_T16_n4",
+    7
+   ]
+  ]
+ }
+}

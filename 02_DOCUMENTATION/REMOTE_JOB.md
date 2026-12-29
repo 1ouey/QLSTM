@@ -20,3 +20,11 @@ Do not change the code, the configs or the seeds. If something fails, show the f
 10. Part 3: `python scripts/remote_job.py 8` (8 qubits, 5 runs).
 
 All three parts were finished on 28 December, checked and added to `03_CODE/results/runs_qrnn`.
+
+## Final job: last training of the final models (44 runs)
+Same rules: only download, never push, change nothing. The rules and the list of runs are in `03_CODE/configs/final/plan.json`.
+1. Download `main.zip` again (the code is new). Keep the folder `UCI HAR Dataset` in the main folder. Only its `train` part is used.
+2. In `03_CODE`: `python tests/test_final.py` must print 3 lines starting with `ok` (about 1 minute). Otherwise stop and report.
+3. As a background task with its output saved to a file: `python scripts/final_train.py duet` (4 runs at once, about 7 to 9 hours).
+4. After every finished run, `final.zip` in the main folder is written again: give it to the user regularly, at least every hour. The machine can be reset.
+5. After a reset: unpack the last `final.zip` inside `03_CODE` and start the same command again. Finished runs are skipped.

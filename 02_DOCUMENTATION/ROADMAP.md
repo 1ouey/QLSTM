@@ -62,7 +62,8 @@ The handout's skeleton was only a starting point: it is not a model we compare w
 2. [x] [main] LSTMs of similar size at every T (6.22)
 3. [x] [main] QRNN with the frozen circuit, 4 and 8 qubits, T=16, and its ablation (6.24)
 4. [ ] [optional] QRNN with 6 qubits, T=16 (the best QLSTM size); classical block with as many params as the frozen design
-5. [ ] [main] Fix the number of epochs per model for the final training (proposed: median best epoch over the seeds) and the list of final models
+5. [x] [main] Final models and epochs (`03_CODE/configs/final/plan.json`): QLSTM, QRNN, LSTM x 4, 6, 8 x T=16, 32, 64, 5 seeds = 135 runs; epochs = median best epoch of the
+   development runs. Main table = T=16
 
 **4. Analyses, no new training of the QLSTM**
 6. [x] [main] (PROJECT_LOG 6.31) Training time per epoch, each model alone, laptop only; circuit depth and gate counts
@@ -73,8 +74,8 @@ The handout's skeleton was only a starting point: it is not a model we compare w
 **5. IBM and final test**
 10. [x] [main] IBM Quantum run (PROJECT_LOG 6.30): classification only, trained 4-qubit model, about 10 free minutes. A: about 100 single time steps (about 40 s); B: 20 full validation
     recordings (about 2.5 min). The IBM key never goes into the repository or the chat
-11. [ ] [main] Retrain every final model on train + validation people (21), preprocessing refitted, fixed epochs, 5 seeds
-12. [ ] [main] Evaluate once on the 9 test people
+11. [ ] [main] (`scripts/final_train.py`, 3 computers) Retrain every final model on train + validation people (21), preprocessing refitted, fixed epochs, 5 seeds
+12. [ ] [main] (`scripts/final_test.py`, laptop only) Evaluate once on the 9 test people
 
 **6. Statistics and report**
 13. [ ] [main] Statistics (paired by seed), confusion matrices, accuracy per person, AUC, all figures

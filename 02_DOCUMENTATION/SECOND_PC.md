@@ -66,6 +66,17 @@ push what is finished when the user asks, and continue later with the same comma
 
 The QRNN ablation is on hold: do not run it.
 
+**Job 5 (current): the 5 last development runs, then the last training of the final models.** After section 4 (get the new code), in this order, one after the other without waiting for the user:
+
+    .\.venv\Scripts\python.exe tests\test_final.py
+    .\.venv\Scripts\python.exe scripts\run_grid.py --dir qlstm_sizes --pattern "*_T64_n8_*" --jobs 5
+    .\.venv\Scripts\python.exe scripts\make_final.py
+    .\.venv\Scripts\python.exe scripts\final_train.py pc2 --jobs 6
+
+The first command must print 3 lines `ok`. The third one fills in the number of epochs of `qlstm_T64_n8` in `configs/final/plan.json` (it must no longer be `None`); the share of the
+computers does not change. The fourth must say `0 wait for their number of epochs`. Then push `results/runs_qlstm_sizes`, `results/final` and `configs/final/plan.json` to `pc2-results`.
+Never run `scripts/final_test.py`: the test people are used once, on the laptop.
+
 ## 4. Get the new configs, send the results
 Before a new job, in `03_CODE` (nothing to commit, the branch only moves forward):
 
