@@ -1,6 +1,6 @@
-"""python ibm/export_model.py   (normal environment)  -> results/ibm/input.npz, all that the IBM script needs, without PyTorch.
+"""python ibm/export_model.py [4 | 6 | 8]   -> results/ibm/input.npz (4 qubits) or input_n6.npz, input_n8.npz: all that the IBM script needs, without PyTorch.
 
-Model: frozen QLSTM, 4 qubits, 16 steps; of the 10 trained seeds the one with the validation accuracy closest to their mean (not the best one).
+Model: frozen QLSTM, 16 steps; of the trained seeds the one with the validation accuracy closest to their mean (not the best one).
 Recordings: 20 validation windows, drawn with a fixed random seed, taken from the six classes in turn. The test people are not used.
 """
 import json
@@ -18,7 +18,9 @@ from src.quantum.statevector import StatevectorVQC  # noqa: E402
 from src.utils import load_config  # noqa: E402
 
 GATES, N = "ifoc", 20
-runs = sorted((ROOT / "results/runs_qlstm_combos").glob("qlstm_once_final_T16_n4_lr0.01_s*"))
+n = int(sys.argv[1]) if len(sys.argv) > 1 else 4
+runs = sorted((ROOT / "results").glob("runs_qlstm_combos/qlstm_once_final_T16_n4_lr0.01_s*" if n == 4 else
+                                      f"runs_qlstm_sizes/qlstm_new_random_T16_n{n}_lr0.01_s*"))
 acc = np.array([json.loads((r / "metrics.json").read_text())["val"]["accuracy"] for r in runs])
 run = runs[int(np.abs(acc - acc.mean()).argmin())]
 c = load_config(str(run / "config.yaml"))
@@ -31,7 +33,7 @@ rows = np.array([per_class[i % 6][i // 6] for i in range(N)])
 model = build_model(c)
 model.load_state_dict(torch.load(run / "model.pt", weights_only=True))
 cell, x = model.cell, torch.as_tensor(s.X_val[rows])
-h = mem = torch.zeros(N, 4)
+h = mem = torch.zeros(N, n)
 z_all, h_all = [], [h]
 with torch.no_grad():
     for t in range(x.shape[1]):
@@ -42,7 +44,7 @@ with torch.no_grad():
     out = model(x)
 assert torch.allclose(out, model.head(h))
 (ROOT / "results/ibm").mkdir(exist_ok=True)
-np.savez(ROOT / "results/ibm/input.npz", run=run.name, rows=rows, x=x.numpy(), y=s.y_val[rows],
+np.savez(ROOT / "results/ibm" / ("input.npz" if n == 4 else f"input_n{n}.npz"), run=run.name, rows=rows, x=x.numpy(), y=s.y_val[rows],
          weights=np.stack([cell.vqc[g].weights.detach().numpy() for g in GATES]),
          scale=[cell.scale[g].item() for g in "ifo"], bias=[cell.bias[g].item() for g in "ifo"],
          head_w=model.head.weight.detach().numpy(), head_b=model.head.bias.detach().numpy(),

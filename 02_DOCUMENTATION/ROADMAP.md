@@ -65,9 +65,9 @@ The handout's skeleton was only a starting point: it is not a model we compare w
 5. [ ] [main] Fix the number of epochs per model for the final training (proposed: median best epoch over the seeds) and the list of final models
 
 **4. Analyses, no new training of the QLSTM**
-6. [ ] [main] Training time per epoch, each model alone, laptop only; circuit depth and gate counts
+6. [x] [main] (PROJECT_LOG 6.31) Training time per epoch, each model alone, laptop only; circuit depth and gate counts
 7. [x] [main] Barren plateaus (PROJECT_LOG 6.28, 6.29): gradient variance against the number of qubits and layers
-8. [ ] [main] Simulated noise on the trained models: gate noise, readout error, limited shots; validation people
+8. [x] [main] (PROJECT_LOG 6.32) Simulated noise on the trained models: gate noise, readout error, limited shots; validation people
 9. [x] [main] IBM code tested on a noisy simulator
 
 **5. IBM and final test**

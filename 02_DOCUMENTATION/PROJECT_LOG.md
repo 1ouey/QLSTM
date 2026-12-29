@@ -573,6 +573,59 @@ B = whole recording, memory from the computer (16 jobs in a row, 144 s).
   for its reading error and not for the answers of the model; second small test (12 s) passed. Both are kept in `results/ibm`.
 - Rehearsed on a noisy simulator first; the circuit equals our simulator to 3e-7 (`ibm/run_ibm.py check`).
 
+### 6.31 Training time and circuit size of the final models; `scripts/cost.py`, `results/analysis/cost.csv`
+Seconds per training epoch (87 batches of 64), 1 CPU thread, each model alone on the laptop (a browser was open), T = 16 / 32 / 64:
+
+| Model | 4 qubits (F=4) | 6 qubits (F=6) | 8 qubits (F=8) |
+|---|---|---|---|
+| LSTM of similar size | 0.08 / 0.10 / 0.16 | 0.09 / 0.11 / 0.17 | 0.09 / 0.11 / 0.17 |
+| QRNN | 4.8 / 9.9 / 20.8 | 7.4 / 15.2 / 31.7 | 12.7 / 26.9 / 78.4 |
+| QLSTM | 7.0 / 14.2 / 28.6 | 14.5 / 29.8 / 60.8 | 33.4 / 67.5 / 130.3 |
+
+One gate circuit: depth 13 / 15 / 17 and 6 / 10 / 14 CNOTs for 4 / 6 / 8 qubits; translated for an IBM Heron: depth 25 / 33 / 41, no extra two-qubit gates. Circuits per window: 4T (QLSTM), T (QRNN).
+
+### 6.32 Simulated noise, QLSTM and QRNN with 4, 6 and 8 qubits, T=16; `scripts/noise_study.py`, `results/analysis/noise.csv`, no training
+All trained seeds (4-qubit QLSTM 10, others 5), all 1,801 validation windows, mean accuracy. r = average error rate of a CNOT (single-qubit gates r/10), e = probability to read a bit wrong. No correction.
+
+| Setting | QLSTM 4 | QLSTM 6 | QLSTM 8 | QRNN 4 | QRNN 6 | QRNN 8 |
+|---|---|---|---|---|---|---|
+| no noise | 88.5 | 92.9 | 92.3 | 78.2 | 78.8 | 82.1 |
+| r = 0.5% | 88.5 | 92.9 | 92.2 | 78.1 | 78.6 | 81.4 |
+| r = 1% | 88.5 | 92.5 | 92.0 | 77.6 | 77.4 | 80.0 |
+| r = 2% | 87.7 | 91.6 | 90.7 | 73.8 | 72.1 | 75.3 |
+| r = 5% | 81.9 | 83.2 | 79.3 | 43.3 | 37.2 | 39.9 |
+| e = 5% | 88.4 | 92.4 | 92.2 | 76.9 | 76.7 | 80.0 |
+| 128 shots | 82.7 | 89.6 | 89.1 | 70.7 | 71.1 | 74.1 |
+| 1,024 shots | 87.8 | 92.6 | 91.8 | 76.9 | 77.3 | 81.4 |
+| mix near IBM Kingston (r = 0.2%, e = 0.7%, 1,024 shots) | 87.7 | 92.1 | 92.0 | 76.7 | 76.9 | 80.8 |
+
+- At the error rates of a present IBM computer (mix) every model loses 0.3 to 1.9 points, and 6 and 8 qubits stay ahead of 4: at this level the noise does not cancel the gain of more qubits.
+- More qubits do suffer more from gate errors: at r = 5% the QLSTM loses 6.6 / 9.7 / 13.0 points with 4 / 6 / 8 qubits, and 4 qubits pass 8 (81.9 against 79.3).
+- The QRNN is more fragile than the QLSTM: r = 5% costs it 35 to 42 points, 128 shots 7 to 8 (QLSTM 3 to 6). Its memory is the raw measured value; the QLSTM passes it through gates and a cell state.
+- Reading errors matter least; the number of shots matters most at realistic settings.
+- Link with the real run (6.30): the measured values of IBM Kingston shrink by 6% (slope 0.939). The same shrinking needs r of about 1.0% in this model, 5 times the calibrated 0.2%:
+  the real computer behaves like the r = 1% row, where the QLSTM still loses less than 0.5 points (plus the effect of the shots).
+- Limits: depolarising noise only, no crosstalk, no drift. The real computer (6.30) was noisier than its calibration.
+- Checked against PennyLane `default.mixed`; without noise the known accuracies come out exactly (`tests/test_noise.py`).
+
+### 6.33 IBM Kingston with 4, 6 and 8 qubits (29 December); `ibm/compare_sizes.py`, `results/ibm/ibm_sizes.csv`
+Same 20 validation recordings, T=16, whole recording on the computer (part B, 16 jobs, 1,024 shots). For each size, the trained seed closest to the mean accuracy (seeds 103, 7, 2024).
+
+| Qubits per circuit (used in total) | CNOTs per circuit | Same class as the exact simulator | Right (exact simulator) | Error of <Z>, corrected | Slope | r giving the same shrinking | Memory error, last 4 steps |
+|---|---|---|---|---|---|---|---|
+| 4 (16) | 6 | 20 of 20 | 17 (17) | 0.035 | 0.94 | 1.1% | 0.076 |
+| 6 (24) | 10 | 18 of 20 | 15 (17) | 0.031 | 0.95 | 0.7% | 0.060 |
+| 8 (32) | 14 | 19 of 20 | 16 (17) | 0.033 | 0.95 | 0.7% | 0.055 |
+
+- 57 of 60 answers unchanged. The error per measured value is about the same at the three sizes: no visible cost of more qubits up to 8.
+- 20 / 18 / 19 are too close to rank the sizes (20 recordings, other qubits of the computer and another model for each size).
+- Changed answers: 6 qubits, recordings 9 (downstairs -> upstairs) and 18 (laying -> sitting); 8 qubits, recording 20 (upstairs -> walking). Recordings 9 and 20 were close calls without noise
+  (margin 0.81 and 0.57 between the two best scores, among the 2 smallest of the 20); recording 18 was not (margin 2.31).
+- 200 simulations with the fitted r and 1,024 shots expect 19 to 20 unchanged answers at every size. The 18 with 6 qubits is below: the real computer has errors that simple depolarising noise does not describe.
+- Bad qubit: the first try with 6 qubits stopped after one step by an automatic check fixed before the run (error above 0.1 on a qubit or reading errors above 5%): qubit 106, error 0.124.
+  It was excluded like 147; the data of that step are kept.
+- Free time: 555 of 600 seconds used in total, 45 left. Rehearsed before: 20 of 20 for both sizes with simulated noise and with random shots only.
+
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
   Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.
