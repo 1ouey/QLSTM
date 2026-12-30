@@ -649,6 +649,54 @@ Accuracy in %, mean +- sd over 5 seeds. Main table: T=16. Majority class 18.2.
 - Known limit: the classical block, the classical RNN and the 156-weight LSTM were not in the final plan (validation only; user decision, 29 December).
 - An earlier classical project (`python/QLSTM_project`, another LSTM on 9 signals x 128 steps) already scored the test people (91.9% and 90.1 +- 1.0%). No sign that it influenced the QLSTM or QRNN; to be said in the report.
 
+### 6.35 Checks after the external review of the report (no training); `scripts/extra_checks.py`, `review_check/`
+- **Influence of the time steps in the classical models** (`results/analysis/influence_classical.csv`, method of 6.29), steps above 0.1 at T=16 / 32 / 64: LSTM 16/32/64, 16/32/64, 16/32/49 (4, 6, 8 features);
+  RNN 16/6/9 (4 features), 16/10/13 (8). Same contrast as QLSTM and QRNN: the two models without gates forget. The QRNN forgets faster (3 to 5 steps).
+- **Noise at the level fitted on the real run** (`noise_fitted.csv`; CNOT 1%, readout 0.7%, 1,024 shots), points lost with 4/6/8 qubits: QLSTM 1.2/0.9/0.9, QRNN 3.6/3.8/3.2.
+- Corrections: QRNN minus RNN with 8 features is not clear with Welch (-4.8, -10.9 to 1.4; the -9.1 to -0.4 of 6.27 pairs the seeds of two different models); 1,024 shots explain about half of the squared error on IBM (42/56/52%);
+  output j of the circuit depends on inputs up to j+2, the classical block only up to j; without PyTorch's second bias the LSTMs have 120/144/206/238 weights.
+
+### 6.36 Second review, text only (`review_check/check_second_review.py`)
+- **Exploratory, added after the final test:** QLSTM minus LSTM per person, averaged over n = 4, 6, 8: T=16 -1.7 points (-2.6 to -0.8), lower for 9 of 9 people; T=32 -0.1 (-0.9 to 0.7); T=64 -0.1 (-1.9 to 1.7).
+- At T=16 the typical RNN keeps all 16 steps above 0.1 (per model, 4 features: 6, 16, 16, 10, 16; 8 features: 16, 16, 15, 16, 11), the QRNN only 4 or 5: missing gates alone do not explain the short memory of the QRNN.
+- New title, published references, Fed-QK-LSTM added. Not done: L-QLSTM (paywall, not read), new timing of the QRNN with 8 qubits at T=64.
+
+### 6.37 Fairer classical block (B2), T=16, validation, 5 seeds; added after the final test, **not evaluated on the test people**
+`results/runs_swap_fair/`, `configs/swap_fair/`, `FairBlock` in `src/quantum/swap.py`, comparison `review_check/compare_fair_block.py`. The block sees the same inputs as the frozen circuit (output j: inputs 0 to j+2). Nothing tuned.
+
+| n | Fair block (params) | Frozen QLSTM (params) | QLSTM minus block (95%) | Rule fixed before |
+|---|---|---|---|---|
+| 4 | 81.4 +- 3.5 (132) | 88.5 +- 2.0 (132) | +7.1 (+2.4 to +11.9, Welch) | circuit better |
+| 6 | 92.5 +- 1.5 (200) | 92.9 +- 0.9 (192) | +0.4 (-2.9 to +3.6, paired) | undecided |
+| 8 | 91.3 +- 1.4 (268) | 92.3 +- 1.6 (252) | +0.9 (-2.4 to +4.3, paired) | undecided |
+
+The clear advantage over the older, smaller block with 6 features (6.23, +2.8) is not found against this one. With 4 features one seed of the block is low (74.5), the four others are at 82.1 to 83.9.
+
+### 6.38 QRNN with a trainable scale (B1), T=16, validation, 5 paired seeds; added after the final test, **not evaluated on the test people**
+`h_t = tanh(k <Z> + b)`, k starts at 3, b at 0. `results/runs_qrnn_scale/`, `configs/qrnn_scale/`, analysis `review_check/analyse_qrnn_scale.py`. Nothing tuned.
+
+| n | QRNN (params) | QRNN with scale (params) | Difference (95%, paired seeds) | Steps above 0.1, before / after |
+|---|---|---|---|---|
+| 4 | 78.2 +- 0.8 (54) | 72.5 +- 6.5 (56) | -5.7 (-13.7 to +2.2) | 5 / 13 |
+| 6 | 78.8 +- 4.9 (78) | 79.3 +- 5.7 (80) | +0.5 (-7.3 to +8.3) | 4 / 13 |
+| 8 | 82.1 +- 2.4 (102) | 82.6 +- 2.8 (104) | +0.6 (-2.9 to +4.1) | 4 / 16 |
+
+The scale makes the typical memory much longer (k learned between 3.8 and 5.5) but no accuracy gain is shown at any size. The QLSTM stays clearly ahead of this QRNN: +16.0, +13.6, +9.7 (Welch, all clear).
+So the missing scale contributes to the short memory, but a longer memory alone does not close the gap to the QLSTM at T=16. T=32 and 64 were not run.
+
+### 6.39 Cross-validation over all 30 people (Part C), 6 features, T=16, 5 folds x 3 seeds; **added after the final test**
+Plan fixed and committed before training (`c24d8d4`, `configs/crossval/plan.json`); `scripts/cross_validation.py stats`, `results/crossval/people.csv` and `differences.csv`. 60 runs, none failed.
+Mean over the 30 people: LSTM 89.0 (222 params), fair classical block 88.9 (200), QLSTM 88.0 (192), QRNN 75.5 (78).
+
+| QLSTM minus | All 30 people (95%) | QLSTM better for | 16 training | 5 validation | 9 test |
+|---|---|---|---|---|---|
+| LSTM (primary) | **-1.1 (-2.0 to -0.1)** | 11 of 30 | -0.1 | -0.7 | -3.0 |
+| Fair block | -1.0 (-2.1 to +0.1) | 16 of 30 | -0.2 | -2.6 | -1.5 |
+| QRNN | +12.5 (+11.0 to +14.0) | 30 of 30 | +12.4 | +12.6 | +12.5 |
+
+The primary comparison confirms the final test: the LSTM is slightly but measurably ahead. The circuit is not better than the classical block. Secondary intervals are not corrected.
+Limits: the design was developed on 21 of these people and the folds share training people, so the intervals are approximate. One size only.
+
 ## 7. Compute notes
 - RT training speed at T=16, 4 processes at once, random data, training batches only: about 6 / 12 / 34 s per epoch for n = 4 / 6 / 8 qubits, peak memory 0.49 / 0.51 / 0.65 GB per process.
   Real n=4 runs took about 10.6 s per epoch, so expect up to 1.8 times these numbers.

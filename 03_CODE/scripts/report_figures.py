@@ -1,4 +1,7 @@
-"""python scripts/report_figures.py [name ...]  -> 01_REPORT/figures/ : the figures of the report, drawn from the result files (validation people only)."""
+"""python scripts/report_figures.py [name ...]  -> 01_REPORT/figures/ : the figures of the report, drawn from the result files.
+
+Validation people, except final() and confusion_test(), which read the saved scores of the final test.
+"""
 import json
 import sys
 from pathlib import Path
@@ -90,9 +93,49 @@ def ablation():
 
 
 def confusion():
+    draw_confusion({name: sum(np.array(r["confusion"]) for r in runs(name, 6, 16)) for name in ("QLSTM", "LSTM", "QRNN")}, "confusion")
+
+
+def confusion_test():
+    saved = json.loads((RES / "final_test/confusion.json").read_text())
+    draw_confusion({name: np.array(saved[f"{name.lower()}_T16_n6"]) for name in ("QLSTM", "LSTM", "QRNN")}, "confusion_test")
+
+
+def final():
+    """Final test: accuracy against the number of steps, and accuracy of every test person."""
+    import csv
+    rows = list(csv.DictReader(open(RES / "final_test/summary.csv")))
+    people = list(csv.DictReader(open(RES / "final_test/people.csv")))
+    names = [k for k in people[0] if k.isdigit()]
+    styles = (("QLSTM", BLUE, "o", -0.05), ("LSTM", GREEN, "^", 0.05), ("QRNN", ORANGE, "s", 0))
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.6), sharey=True)
+    for ax, n in zip(axes, "468"):
+        for name, color, mark, shift in styles:
+            v = [next(r for r in rows if (r["model"], r["n"], r["steps"]) == (name.lower(), n, t)) for t in ("16", "32", "64")]
+            ax.errorbar(np.arange(3) + shift, [float(r["accuracy"]) for r in v], [float(r["sd"]) for r in v], color=color, marker=mark, ms=7, lw=2, capsize=3, label=name)
+        ax.set(title=f"{n} qubits / {n} features", xticks=range(3), xticklabels=[16, 32, 64], xlabel="time steps T", ylim=(60, 94))
+        ax.grid(axis="y", alpha=0.25)
+    axes[0].set_ylabel("test accuracy (%)")
+    axes[1].legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 0.36))
+    fig.tight_layout()
+    fig.savefig(OUT / "final_steps.pdf")
+
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.4), sharey=True)
+    for ax, n in zip(axes, "468"):
+        for name, color, mark, shift in styles:
+            r = next(r for r in people if (r["model"], r["n"], r["steps"]) == (name.lower(), n, "16"))
+            ax.plot(np.arange(9) + 2 * shift, [float(r[k]) for k in names], mark, color=color, ms=6.5, label=name)
+        ax.set(title=f"{n} qubits / {n} features", xticks=range(9), xticklabels=names, xlabel="test person", ylim=(45, 102))
+        ax.grid(alpha=0.25)
+    axes[0].set_ylabel("test accuracy (%)")
+    axes[0].legend(frameon=False, loc="lower right", fontsize=8.5)
+    fig.tight_layout()
+    fig.savefig(OUT / "final_people.pdf")
+
+
+def draw_confusion(counts, file):
     fig, axes = plt.subplots(1, 3, figsize=(11.5, 4.1), sharey=True)
-    for ax, name in zip(axes, ("QLSTM", "LSTM", "QRNN")):
-        c = sum(np.array(r["confusion"]) for r in runs(name, 6, 16))
+    for ax, (name, c) in zip(axes, counts.items()):
         p = 100 * c / c.sum(1, keepdims=True)
         ax.imshow(p, cmap="Blues", vmin=0, vmax=100)
         for i in range(6):
@@ -105,7 +148,7 @@ def confusion():
         ax.spines[:].set_visible(False)
     axes[0].set_ylabel("true activity")
     fig.tight_layout()
-    fig.savefig(OUT / "confusion.pdf")
+    fig.savefig(OUT / f"{file}.pdf")
 
 
 def data():
@@ -260,13 +303,16 @@ def memory():
         for steps, style, mark in (("16", "-", "o"), ("32", "--", "s"), ("64", ":", "D")):
             v = [r for r in grads if r["model"] == name and r["steps"] == steps]
             axes[0].semilogy([int(r["qubits"]) for r in v], [float(r["var_all"]) for r in v], style, color=color, marker=mark, ms=6, label=f"{name}, T = {steps}")
-        for ax, state in zip(axes[1:], ("random start", "trained")):
-            for n, style in (("4", "-"), ("6", "--"), ("8", ":")):
-                v = [r for r in curves if (r["model"], r["steps"], r["qubits"], r["state"]) == (name, "64", n, state)]
-                if v:
-                    ax.semilogy([int(r["step"]) for r in v], [float(r["relative_size"]) for r in v], style, color=color, lw=1.6, label=f"{name}, n = {n}")
+        for n, style in (("4", "-"), ("6", "--"), ("8", ":")):
+            v = [r for r in curves if (r["model"], r["steps"], r["qubits"], r["state"]) == (name, "64", n, "random start")]
+            axes[1].semilogy([int(r["step"]) for r in v], [float(r["relative_size"]) for r in v], style, color=color, lw=1.6, label=f"{name}, n = {n}")
+        v = [r for r in curves if (r["model"], r["steps"], r["qubits"], r["state"]) == (name, "64", "8", "trained")]
+        axes[2].semilogy([int(r["step"]) for r in v], [float(r["relative_size"]) for r in v], color=color, lw=2, label=name)
+    for name, color in (("lstm", GREEN), ("rnn", GREY)):
+        v = [r for r in table("influence_classical") if (r["model"], r["steps"], r["features"]) == (name, "64", "8")]
+        axes[2].semilogy([int(r["step"]) for r in v], [float(r["relative_size"]) for r in v], "--", color=color, lw=2, label=name.upper())
     axes[0].set(xlabel="number of qubits", ylabel="variance of the loss gradient", xticks=(2, 4, 6, 8), title="random start")
-    for ax, title in zip(axes[1:], ("random start, T = 64", "after training, T = 64")):
+    for ax, title in zip(axes[1:], ("random start, T = 64", "after training, T = 64, n = 8")):
         ax.set(xlabel="time step", ylabel="relative influence", title=title)
     axes[2].axhline(0.1, color=GREY, lw=0.9)
     for ax in axes:
@@ -333,7 +379,7 @@ def ibm():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (signals, data, cell, steps, forest, weights, ablation, confusion, barren, memory, noise, ibm):
+    for f in (signals, data, cell, steps, forest, weights, ablation, confusion, confusion_test, final, barren, memory, noise, ibm):
         if len(sys.argv) == 1 or f.__name__ in sys.argv[1:]:
             f()
 

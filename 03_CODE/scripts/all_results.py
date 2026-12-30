@@ -25,6 +25,8 @@ ABOUT = {
     "runs_rnn_twins": "Classical RNN about the size of the QRNN. Log 6.25",
     "runs_qrnn_new_ablation": "New QRNN with one change at a time. Log 6.24",
     "runs_swap": "Circuits replaced by a classical block. Log 6.20, 6.23",
+    "runs_swap_fair": "Fairer classical block, added after the final test. Log 6.37",
+    "runs_qrnn_scale": "QRNN with a trainable scale and offset, added after the final test. Log 6.38",
     "runs_qlstm_combos": "Extra turn combinations (new design), 10 seeds. Log 6.21",
     "runs_qlstm_new": "New design, 8 qubits, T=32, extra turn starting at 0 or at random (random = frozen). Log 6.22",
     "runs_qlstm_sizes": "Frozen design at the other sizes. Log 6.22",
@@ -33,13 +35,13 @@ ABOUT = {
 
 def main():
     groups = defaultdict(lambda: defaultdict(list))
-    for f in sorted(f for f in RES.rglob("metrics.json") if f.parent.parent != RES / "final"):   # final models have no validation score
+    for f in sorted(f for f in RES.rglob("metrics.json") if f.parent.parent not in (RES / "final", RES / "crossval")):   # these have no validation score
         parts = f.relative_to(RES).parts
         groups[parts[0]]["/".join(parts[1:-1]).rsplit("_s", 1)[0]].append(json.loads(f.read_text(encoding="utf-8")))
     total = sum(len(r) for g in groups.values() for r in g.values())
     out = ["# Every finished run", "",
            "Written by `scripts/all_results.py`; run it again after new results. Accuracy and macro F1 in %, mean +- standard deviation over the seeds, on validation people.",
-           "The test set has not been used. Explanations: `02_DOCUMENTATION/PROJECT_LOG.md`.", "", f"Total: {total} runs."]
+           "The 9 test people are not used here (final test: `results/final_test/`; cross-validation over 30 people: `results/crossval/`). Explanations: `02_DOCUMENTATION/PROJECT_LOG.md`.", "", f"Total: {total} runs."]
     for g in sorted(groups, key=lambda g: list(ABOUT).index(g) if g in ABOUT else 99):
         out += ["", f"## `{g}`", ABOUT.get(g, ""), "", "| Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |", "|---|---|---|---|---|---|"]
         for name, runs in sorted(groups[g].items()):

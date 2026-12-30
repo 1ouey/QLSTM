@@ -1,9 +1,9 @@
 # Every finished run
 
 Written by `scripts/all_results.py`; run it again after new results. Accuracy and macro F1 in %, mean +- standard deviation over the seeds, on validation people.
-The test set has not been used. Explanations: `02_DOCUMENTATION/PROJECT_LOG.md`.
+The 9 test people are not used here (final test: `results/final_test/`; cross-validation over 30 people: `results/crossval/`). Explanations: `02_DOCUMENTATION/PROJECT_LOG.md`.
 
-Total: 876 runs.
+Total: 906 runs.
 
 ## `pilot`
 First 1-seed pilot (100 epochs, batch 256). Log 6.6
@@ -280,6 +280,24 @@ Circuits replaced by a classical block. Log 6.20, 6.23
 | swap_T64_n4_lr0.01 | 96 | 5 (7, 42, 99, 123, 2024) | 78.0 +- 8.4 | 76.8 +- 9.0 | 81 |
 | swap_T64_n6_lr0.01 | 140 | 5 (7, 42, 99, 123, 2024) | 83.7 +- 5.0 | 82.9 +- 5.1 | 73 |
 | swap_T64_n8_lr0.01 | 184 | 5 (7, 42, 99, 123, 2024) | 84.8 +- 3.9 | 83.9 +- 4.4 | 82 |
+
+## `runs_swap_fair`
+Fairer classical block, added after the final test. Log 6.37
+
+| Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |
+|---|---|---|---|---|---|
+| swap_fair_T16_n4_lr0.01 | 132 | 5 (7, 42, 99, 123, 2024) | 81.4 +- 3.5 | 80.9 +- 3.6 | 86 |
+| swap_fair_T16_n6_lr0.01 | 200 | 5 (7, 42, 99, 123, 2024) | 92.5 +- 1.5 | 92.5 +- 1.6 | 138 |
+| swap_fair_T16_n8_lr0.01 | 268 | 5 (7, 42, 99, 123, 2024) | 91.3 +- 1.3 | 91.0 +- 1.4 | 95 |
+
+## `runs_qrnn_scale`
+QRNN with a trainable scale and offset, added after the final test. Log 6.38
+
+| Experiment | Weights | Seeds | Accuracy | Macro F1 | Epochs run (mean) |
+|---|---|---|---|---|---|
+| qrnn_scale_T16_n4_lr0.01 | 56 | 5 (7, 42, 99, 123, 2024) | 72.5 +- 5.8 | 69.6 +- 7.3 | 100 |
+| qrnn_scale_T16_n6_lr0.01 | 80 | 5 (7, 42, 99, 123, 2024) | 79.3 +- 5.1 | 78.5 +- 5.5 | 127 |
+| qrnn_scale_T16_n8_lr0.01 | 104 | 5 (7, 42, 99, 123, 2024) | 82.6 +- 2.5 | 81.2 +- 3.0 | 92 |
 
 ## `runs_qlstm_combos`
 Extra turn combinations (new design), 10 seeds. Log 6.21

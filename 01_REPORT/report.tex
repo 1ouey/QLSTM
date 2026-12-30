@@ -24,10 +24,9 @@
 \renewcommand{\floatpagefraction}{0.75}
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{5}
-\hypersetup{pdftitle={An Improved Quantum LSTM for Human Activity Recognition}}
+\hypersetup{pdftitle={Quantum LSTM for Human Activity Recognition: A Comparative Study}}
 
-\title{\textbf{An Improved Quantum LSTM for Human Activity Recognition}\\[6pt]
-\large Controlled comparison with classical and quantum recurrent networks,\\trainability, noise, and execution on an IBM quantum processor}
+\title{\textbf{Quantum LSTM for Human Activity Recognition:\\A Comparative Study}}
 \author{Kerouaz Mohamed Louai\quad\todo{other members of the group}}
 \date{Master 2, Quantum Machine Learning, Project 16}
 
@@ -35,8 +34,7 @@
 \maketitle
 
 \begin{abstract}
-Quantum Long Short-Term Memory (QLSTM) networks replace the gates of an LSTM with small variational quantum circuits. Whether these circuits are useful remains unclear, because many studies lack a classical model of similar size. We propose an improved QLSTM in which all qubits are measured, the input and the memory are encoded on different rotation axes, and each gate has a trainable slope and bias. We evaluate it on the UCI Human Activity Recognition dataset with a split by person, 4, 6 and 8 qubits, and 16, 32 and 64 time steps. The baselines are LSTMs of similar size, a quantum recurrent network (QRNN) with the same circuit but no gates, and a version in which a classical block replaces each circuit. On validation people, with 16 time steps, the QLSTM reaches 88.5, 92.9 and 92.3\% with 4, 6 and 8 qubits. It is comparable to the LSTM with 4 qubits and 2 to 3 points below it with 8. It is 10 to 21 points above the QRNN, which has fewer weights and reacts mainly to its last 3 to 5 time steps. Simulated noise close to that of a current IBM processor costs less than 2 points. On the IBM Kingston processor, 57 of 60 predictions agree with the exact simulation. We find no quantum advantage.
-\todo{TO FILL: one sentence with the final test.}
+Quantum Long Short-Term Memory (QLSTM) networks replace the gates of an LSTM with small variational quantum circuits. Whether these circuits are useful remains unclear, because many studies lack a classical model of similar size. We propose a QLSTM in which all qubits are measured, the input and the memory are encoded on different rotation axes, and each gate has a trainable slope and bias. We evaluate it on the UCI Human Activity Recognition dataset with a split by person, 4, 6 and 8 qubits, and 16, 32 and 64 time steps. The main baselines are LSTMs of similar size and a quantum recurrent network (QRNN) with the same circuit but no gates. The final models are trained on 21 people and tested once on 9 other people. With 16 time steps, the QLSTM reaches 80.9, 85.8 and 86.8\% with 4, 6 and 8 qubits, against 82.4, 88.1 and 88.2\% for the LSTM and 69.5, 72.3 and 74.9\% for the QRNN. The QLSTM is thus slightly but consistently below the LSTM at this setting: by 1.7 points on average over the three sizes, and for each of the nine people. With 32 and 64 steps, the average difference is close to zero. In a cross-validation over all 30 people, added after this test (6 qubits, 16 steps), the QLSTM is again below the LSTM, by 1.1 points, and does not do better than the same model with a small classical block instead of each circuit. In the final test, it is 11 to 19 points above the QRNN at all nine sizes; the QRNN has fewer weights, and after training it reacts mainly to its last 3 to 5 time steps. In simulation, noise at the level observed on an IBM processor costs the QLSTM about 1 point. On the IBM Kingston processor, 57 of 60 predictions agree with the exact simulation (20 windows, three model sizes). We find no quantum advantage.
 
 \medskip
 \noindent\textbf{Keywords:} quantum machine learning, variational quantum circuits, quantum LSTM, quantum recurrent network, human activity recognition, barren plateaus, noisy quantum hardware
@@ -52,7 +50,7 @@ Recurrent neural networks process a sequence one step at a time and keep a memor
 
 Several studies report gains for QLSTMs, for example \cite{chen2022qlstm,xu2026}. Controlled comparisons, however, often find no clear benefit \cite{bowles2024,tiwari2026,maheshwari2026}. Three difficulties explain this disagreement. First, the design of the circuit matters, and its weaknesses are easy to miss: a trainable angle can have no effect on the output, or a gate can be unable to open or close, and the program still runs without an error. Second, quantum models are not always compared with a classical model of similar size, with several random seeds. Third, simulations hide the limits of real hardware, that is, gate and readout errors, a finite number of measurements, and gradients that can vanish when the number of qubits grows \cite{mcclean2018}.
 
-In this work we propose an improved QLSTM and study it under controlled conditions on a real task: recognising six human activities from the motion sensors of a smartphone, for people the model has never seen. We ask four questions:
+In this work we propose a QLSTM design and study it under controlled conditions on a real task: recognising six human activities from the motion sensors of a smartphone, for people the model has never seen. We ask four questions:
 \begin{itemize}
 \item[\textbf{Q1}] How should the circuits of a QLSTM be designed, and what does each choice bring?
 \item[\textbf{Q2}] How does this QLSTM compare with a classical LSTM of similar size, and with a quantum recurrent network (QRNN) made of the same circuit without gates?
@@ -62,9 +60,9 @@ In this work we propose an improved QLSTM and study it under controlled conditio
 
 Our contributions are the following.
 \begin{enumerate}
-\item An improved QLSTM. For each design choice we state the evidence: an exact argument, a measured effect, or no clear effect (Sections~\ref{sec:why} and~\ref{sec:design}).
-\item A comparison of QLSTM, QRNN and LSTM at nine sizes, with at least five seeds, a split by person, and a control in which a small classical block replaces each circuit (Section~\ref{sec:main}).
-\item A probable explanation of the gap between QLSTM and QRNN: in the trained QRNN only the last few time steps influence the prediction, whereas in the QLSTM all steps do (Section~\ref{sec:time}).
+\item A QLSTM design, improved step by step. The gains are measured against our own earlier versions, not against the original QLSTM. For each design choice we state the evidence: an exact argument, a measured effect, or no clear effect (Sections~\ref{sec:why} and~\ref{sec:design}).
+\item A comparison of QLSTM, QRNN and LSTM at nine sizes, with at least five seeds, a split by person, a single final test on nine people (Section~\ref{sec:final}), a cross-validation over all 30 people at one size (Section~\ref{sec:cv}), and a control in which one of two small classical blocks replaces each circuit (Section~\ref{sec:swap}).
+\item A probable explanation of the gap between QLSTM and QRNN: in the trained QRNN only the last few time steps clearly influence the prediction, whereas in the typical trained QLSTM all steps do. The classical RNN also has a short memory with 32 and 64 steps, but not with 16, so the missing gates alone do not explain the short memory of the QRNN. A trainable scale makes this memory longer, but shows no gain in accuracy at $T=16$ (Section~\ref{sec:time}).
 \item A study of barren plateaus on the circuit and on the complete models, a study of simulated noise, and the execution of the trained QLSTM on the IBM Kingston processor with 4, 6 and 8 qubits (Sections~\ref{sec:trainability} to~\ref{sec:ibm}).
 \end{enumerate}
 
@@ -82,7 +80,7 @@ Section~\ref{sec:related} reviews related work. Section~\ref{sec:data} describes
 
 \textbf{Noise and hardware.} Rescaling the measured values can compensate part of the noise \cite{wang2022quantumnat}. Chen and Kuo \cite{chen2026qasa} ran a trained hybrid model on an IBM Heron processor without error mitigation. Wu and Goan \cite{wu2026qru} compared a recurrent model on hardware with its simulation, step by step and for a complete sequence, with one sample per device and strong error mitigation. We follow the same two-level comparison with 60 predictions and only a light correction of the readout.
 
-\textbf{Human activity recognition.} The UCI HAR dataset \cite{anguita2013} is a common benchmark. A baseline LSTM is reported at 90.77\% on the official test people \cite{zhao2017}. The way of splitting the data has a large effect: on this dataset, the accuracy of a simple LSTM falls from 96.54\% with random folds to 92.62\% when the tested person is left out of the training \cite{mekruksavanich2021}. Other studies confirm that random splits of overlapping windows overestimate the accuracy \cite{tello2023,dehghani2019}. Ren et al. \cite{ren2025} use a quantum circuit during the pre-training of a classical network on UCI HAR, with a random split. After a targeted search, we did not find an earlier QLSTM or QRNN study on the six classes of UCI HAR with a split by person.
+\textbf{Human activity recognition.} The UCI HAR dataset \cite{anguita2013} is a common benchmark. A baseline LSTM is reported at 90.77\% on the official test people \cite{zhao2017}. The way of splitting the data has a large effect: on this dataset, the accuracy of a simple LSTM falls from 96.54\% with random folds to 92.62\% when the tested person is left out of the training \cite{mekruksavanich2021}. Other studies confirm that random splits of overlapping windows overestimate the accuracy \cite{tello2023,dehghani2019}. Ren et al. \cite{ren2025} use a quantum circuit during the pre-training of a classical network on UCI HAR, with a random split. Hsu et al. \cite{hsu2025} combine convolutional layers with an LSTM whose gates use quantum kernels, and train it by federated learning on another dataset, RealWorld HAR; their model has 137,996 weights, against 202,696 for the classical one. Our work differs in three ways: the gates are variational circuits, the models have at most 252 weights and are compared with LSTMs of similar size over several seeds, and no person is in two groups. After a targeted search, we did not find an earlier QLSTM or QRNN study on the six classes of UCI HAR with a split by person.
 
 \section{Data and preprocessing}\label{sec:data}
 
@@ -92,7 +90,7 @@ We use the public dataset \emph{Human Activity Recognition Using Smartphones} \c
 
 The authors of the dataset, not we, filtered the signals to remove noise and separated the slow part of the acceleration, due to gravity, from the part due to the movement of the body. This gives nine signals: the total acceleration, the body acceleration (without gravity) and the angular velocity, each along three axes $x$, $y$, $z$. The dataset also offers 561 hand-made features. We do not use them, because our question is how recurrent models handle a sequence.
 
-The recordings are cut into \emph{windows} of 2.56\,s, that is 128 samples, with an overlap of 50\% between neighbouring windows. This length was chosen by the authors of the dataset to contain at least one complete walking cycle. A window is one example: an array of $128\times9$ numbers with one label. Figure~\ref{fig:signals} shows one window of each activity. The three walking activities have a clear rhythm, while the three static ones are almost constant and differ mainly by the orientation of the phone.
+The recordings are cut into \emph{windows} of 2.56\,s, that is 128 samples, with an overlap of 50\% between neighbouring windows. This length was chosen by the authors of the dataset to contain at least one complete walking cycle. A window is one example: an array of $128\times9$ numbers with one label. Figure~\ref{fig:signals} shows one window of each activity. The three walking activities have a clear rhythm, while the three static ones are almost constant. Laying differs from the two others by the orientation of the phone; sitting and standing look very similar.
 
 \begin{figure}[htbp]
 \centering
@@ -199,7 +197,7 @@ body acceleration & 0.56 & 0.80 & 0.94 & $n=8$ & 97.9 & 98.2 & 98.4 \\
 \end{tabular}
 \end{table}
 
-\textbf{PCA.} Four features keep about 70\% of the variance, six about 88\% and eight about 98\% (Figure~\ref{fig:pca}, left). The first features have a simple meaning (Figure~\ref{fig:pca}, right): feature 1 is mainly the total acceleration, that is, the orientation of the phone; feature 2 is the angular velocity; feature 3 is the body acceleration; feature 4 is a mixture dominated by the vertical movement axis $z$ of the body acceleration. Two remarks are useful for the rest of the article. First, a model with more qubits also receives more \emph{information}, so an improvement from 4 to 8 qubits cannot be attributed to the qubits alone. Second, variance is not the same as information about the activity: PCA does not use the labels.
+\textbf{PCA.} Four features keep about 70\% of the variance, six about 88\% and eight about 98\% (Figure~\ref{fig:pca}, left). The first features have a simple meaning (Figure~\ref{fig:pca}, right): feature 1 is mainly the total acceleration, that is, the orientation of the phone; feature 2 is the angular velocity; feature 3 is the body acceleration; feature 4 is a mixture dominated by the axis $z$ of the body acceleration. Two remarks are useful for the rest of the article. First, a model with more qubits also receives more \emph{information}, so an improvement from 4 to 8 qubits cannot be attributed to the qubits alone. Second, variance is not the same as information about the activity: PCA does not use the labels.
 
 \begin{figure}[htbp]
 \centering
@@ -212,7 +210,7 @@ body acceleration & 0.56 & 0.80 & 0.94 & $n=8$ & 97.9 & 98.2 & 98.4 \\
 
 \subsection{Protection against data leakage}
 
-Table~\ref{tab:leakage} lists what is computed on which people. People are separated before any constant is computed, and overlapping windows always stay in the same group. No mean, deviation or PCA direction uses validation or test people. The test people were not used during development, and the test program refuses to start before all final models exist. One limit remains: because of the overlap, the 5,551 training windows represent fewer independent examples than their number suggests.
+Table~\ref{tab:leakage} lists what is computed on which people. People are separated before any constant is computed, and overlapping windows always stay in the same group. No mean, deviation or PCA direction uses validation or test people. No model of this report was evaluated on the test people before the final test, and the test program refuses to start before all final models exist. One limit remains: because of the overlap, the 5,551 training windows represent fewer independent examples than their number suggests.
 
 \begin{table}[htbp]
 \centering
@@ -325,7 +323,7 @@ start angles with deviation 1 & at 0.1, the gradients of $R_Z$ are about 50 time
 
 \textbf{Reading all qubits.} The memory of an LSTM is a vector. If a gate returned a single number, this number would multiply every slot, and since $h_0=c_0=0$ all slots would stay identical: the model would behave as if it had one memory value. Measuring every qubit gives one value per slot without an additional circuit.
 
-\textbf{Trainable range of the gates.} An expectation value lies in $[-1,1]$, so $\sigma(\langle Z\rangle)$ lies between $\sigma(-1)=0.27$ and $\sigma(1)=0.73$. Even with the largest forget gate, the cell state would be multiplied by at most 0.73 at each step, and after 16 steps by $0.73^{16}\approx0.006$. Such a cell loses almost all of its memory within one window. The slope $k$ and the bias $b$ remove this limit for six additional weights. They start at $k=3$, with $b=1$ for the forget gate, so that the model remembers at the beginning, and $b=0$ for the others. In the 20 trained models with $T=16$, $k$ grew to between 5.1 and 12.9, and the bias of the forget gate lies between 1.6 and 4.4. The models therefore use the wider range. The same limit exists for the candidate: $g_t=\tanh(z)$ stays between $-0.76$ and $0.76$. We did not add a slope there, because the cell state can still grow by adding candidates over several steps.
+\textbf{Trainable range of the gates.} An expectation value lies in $[-1,1]$, so $\sigma(\langle Z\rangle)$ lies between $\sigma(-1)=0.27$ and $\sigma(1)=0.73$. Even with the largest forget gate, the cell state would be multiplied by at most 0.73 at each step, and after 16 steps by $0.731^{16}\approx0.007$. Such a cell loses almost all of its memory within one window. The slope $k$ and the bias $b$ remove this limit for six additional weights. They start at $k=3$, with $b=1$ for the forget gate, so that the model remembers at the beginning, and $b=0$ for the others. In the 20 trained development models with $T=16$, $k$ grew to between 5.1 and 12.9, and the bias of the forget gate lies between 1.6 and 4.4. The models therefore use the wider range. The same limit exists for the candidate: $g_t=\tanh(z)$ stays between $-0.76$ and $0.76$. We did not add a slope there, because the cell state can still grow by adding candidates over several steps.
 
 \textbf{$R_Z$ before $R_Y$.} A rotation $R_Z$ followed only by CNOTs and measurements of $Z$ does not change the result, so its gradient is exactly zero (proof in Appendix~\ref{sec:proofs}). Such superfluous angles can be found systematically \cite{funcke2021}. With $R_Z$ before $R_Y$ in every row, this situation never occurs.
 
@@ -343,19 +341,30 @@ To estimate what the gates and the cell state bring, we built a QRNN with exactl
 \begin{equation}
 h_t=(z_0,\dots,z_{n-1})\quad\text{with } z \text{ given by Eq.~\eqref{eq:circuit}.}
 \end{equation}
-It has $12n+6$ weights, that is 54, 78 and 102. Since the qubits are measured at every step, its memory is classical, as in the QLSTM. The QRNN has one circuit instead of four, hence fewer weights than the QLSTM. This must be kept in mind when the two are compared.
+It has $12n+6$ weights, that is 54, 78 and 102. Since the qubits are measured at every step, its memory is classical, as in the QLSTM. Two differences must be kept in mind when the two are compared. The QRNN has one circuit instead of four, hence fewer weights. And its memory is the raw measured value: it has no trainable scale, whereas the gates of the QLSTM have one. To examine this second difference, we added after the final test a version with
+\begin{equation}\label{eq:scale}
+h_t=\tanh(k\,z+b),
+\end{equation}
+where the two trainable numbers $k$ (start 3) and $b$ (start 0) are shared by all slots. It has 56, 80 and 104 weights.
 
-\subsection{Classical models}
+\subsection{Classical models}\label{sec:classical}
 
-\textbf{LSTM.} It receives the same features. We choose the hidden size that gives the number of weights closest to the QLSTM without being smaller (Table~\ref{tab:sizes}). An LSTM cannot have every size: with 6 features, the QLSTM has 192 weights and the nearest LSTMs have 156 and 222. We report both.
+\textbf{LSTM.} It receives the same features. We choose the hidden size that gives the number of weights closest to the QLSTM without being smaller (Table~\ref{tab:sizes}). An LSTM cannot have every size: with 6 features, the QLSTM has 192 weights and the nearest LSTMs have 156 and 222. The final test uses the larger one. We count all trainable numbers of the PyTorch layers. These layers have two bias vectors per gate, which act only through their sum. Without this redundant bias, the LSTMs would have 120, 144, 206 and 238 weights instead of 132, 156, 222 and 254, so slightly fewer than the QLSTM with 4 and 8 qubits.
 
 \textbf{RNN.} An Elman network of about the size of the QRNN helps to separate the effect of missing gates from that of the quantum circuit.
 
-\textbf{Classical block.} In this control, every circuit of the QLSTM is replaced with
+\textbf{Classical blocks.} In this control, every circuit of the QLSTM is replaced with
 \begin{equation}
 y_j=\tanh(a_j\tilde x_j+b_j\tilde h_j+d_j\,y_{j-1}+e_j),\qquad j=0,\dots,n-1,\quad y_{-1}=0,
 \end{equation}
-and everything else is unchanged. Like the CNOT chain, slot $j$ sees the inputs $0$ to $j$, and the outputs lie in $(-1,1)$. If the block did as well as the circuit, the circuit would bring nothing in this architecture. If the circuit does better, it is a better gate function than this block, which is not yet a quantum advantage.
+and everything else is unchanged. Slot $j$ sees the inputs $0$ to $j$, and the outputs lie in $(-1,1)$. The block is more restricted than the circuit: with two layers and the final rotation, output $j$ of the circuit also depends on the inputs $j+1$ and $j+2$, which we checked numerically for 4, 6 and 8 qubits. If the block did as well as the circuit, the circuit would not be needed in this architecture. If the circuit does better, it is a better gate function than this particular block, which is not a quantum advantage.
+
+Because this first block is restricted, we added a second one after the final test, called the \emph{fair block}:
+\begin{align}
+u_j&=\tanh(a_j\tilde x_j+b_j\tilde h_j+e_j),\\
+y_j&=\tanh(c_j u_j+d_j\,y_{j-1}+p_j\,u_{j+1}+q_j\,u_{j+2}),
+\end{align}
+where the terms outside $0,\dots,n-1$ do not exist. Its output $j$ sees the inputs $0$ to $j+2$, like the circuit, and its number of weights is close to that of the QLSTM (Table~\ref{tab:sizes}). We did not tune it.
 
 \textbf{Majority class.} Always predicting the most frequent training class (laying) gives 18.4\% on the validation people.
 
@@ -372,7 +381,8 @@ and everything else is unchanged. Like the CNOT chain, slot $j$ sees the inputs 
 QLSTM (proposed) & 132 & 192 & 252 \\
 LSTM (hidden size) & 132 (3) & 156 (3) and 222 (4) & 254 (4) \\
 QRNN & 54 & 78 & 102 \\
-Classical block instead of the circuits & 96 & 140 & 184 \\
+First classical block instead of the circuits & 96 & 140 & 184 \\
+Fair block instead of the circuits & 132 & 200 & 268 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -382,7 +392,7 @@ Classical block instead of the circuits & 96 & 140 & 184 \\
 
 \subsection{Training}
 
-All models are trained in the same way (Table~\ref{tab:hyper}). The learning rate of 0.01 gave a higher average than 0.001 for the LSTM in all 12 comparisons we made, and was also better on average for the QLSTM. The baseline is therefore not at a disadvantage for this setting.
+All models are trained in the same way (Table~\ref{tab:hyper}). The learning rate of 0.01 gave a higher average than 0.001 for the LSTM in all 12 comparisons we made, and was also better on average for the QLSTM. These are the only two rates that we tried, for both models.
 
 \begin{table}[htbp]
 \centering
@@ -405,15 +415,17 @@ seeds & 5 per configuration (10 for the QLSTM with $n=4$, $T=16$) \\
 \end{tabular}
 \end{table}
 
-The quantum models are trained in simulation with exact expectation values. We wrote an exact batched simulator in PyTorch, because the general simulator of PennyLane \cite{bergholm2018} was much slower for such small circuits. We checked its outputs and gradients against PennyLane, and 15 trained models gave identical predictions on all 1,801 validation windows with both simulators.
+The quantum models are trained in simulation with exact expectation values. We wrote an exact batched simulator in PyTorch, because the general simulator of PennyLane \cite{bergholm2018} was much slower for such small circuits. We checked its outputs and gradients against PennyLane, and 15 trained models of version 4 (Section~\ref{sec:design}) gave identical predictions on all 1,801 validation windows with both simulators.
 
 \subsection{Measures and statistics}
 
 We report the accuracy, the macro F1 score (mean of the F1 scores of the six classes) and the area under the ROC curve (AUC, one class against the others). A \emph{seed} fixes the starting weights and the order of the batches. We give the mean over the seeds $\pm$ the standard deviation (divided by $N$, the number of seeds). Differences are computed before rounding.
 
-For versions trained with the same seeds, we give a 95\% interval on the paired differences. Otherwise we use Welch's interval, which allows different variances. We call a difference \emph{clear} if its interval does not contain zero, and \emph{not clear} otherwise. With five seeds, only large differences can be shown \cite{colas2018}. When several comparisons answer one question, we also apply Holm's correction, which reduces the risk of finding a difference by chance.
+When two versions of the same model were trained with the same seeds, and for the comparison with the classical block, we give a 95\% interval on the paired differences. Otherwise we use Welch's interval, which allows different variances. These intervals describe the randomness of the training, not the differences between people. For the comparison with the LSTM and for the final test, we therefore also give a paired interval over the people, after averaging the seeds for each person. We call a difference \emph{clear} if its interval does not contain zero, and \emph{not clear} otherwise. With five seeds, only large differences can be shown \cite{colas2018}. When several comparisons answer one question, we also apply Holm's correction, which reduces the risk of finding a difference by chance.
 
-All design choices were made on the validation people. The list of final models, their number of epochs and the main table were fixed before the final test (Section~\ref{sec:final}).
+The design choices were made with the training and validation people. The final models are the QLSTM, the QRNN and the LSTM with $n=4,6,8$ and $T=16,32,64$, that is 27 configurations with 5 seeds each. They are trained on the 21 people of the training and validation groups together, and the constants of the processing are computed again on these people. Since no validation group is left to stop the training, the number of epochs is fixed in advance: for each configuration, it is the median of the best epochs observed during development (Appendix~\ref{sec:epochs}). The models are evaluated once on the 9 official test people. The list of models, the numbers of epochs and the choice of $T=16$ for the main table were fixed before this test.
+
+\textbf{Experiments added after the final test.} Three experiments were decided after we had seen the results of the final test, and are marked as such: the fair block, the QRNN with a trainable scale, and a cross-validation over all 30 people. The first two are measured on the five validation people only. For the cross-validation, the 30 people are divided at random, once, into five groups of six. Each model is trained on 24 people and tested on the six others, with 3 seeds, $n=6$ and $T=16$. The constants of the processing are computed on the 24 people. The numbers of epochs were already fixed (57 for the QLSTM, 19 for the LSTM, 118 for the QRNN, and 100 for the fair block, the median of its development runs). The groups, the settings and the analysis were written down before the training: the main comparison is QLSTM minus LSTM, with a paired 95\% interval over the 30 people, and the other comparisons are secondary and not corrected.
 
 \subsection{Gradient study}\label{sec:gradmethod}
 
@@ -423,11 +435,11 @@ A model has a barren plateau if the variance of its gradient over random startin
 \end{equation}
 \textbf{One circuit.} For $n=2$ to 10 qubits and 1, 2, 4 and 8 layers, we draw 500 random circuits and compute the gradient of $\langle Z_j\rangle$ with respect to the first $R_Y$ angle of qubit 0, for the first, the middle and the last qubit $j$. We use a uniform start, as in \cite{mcclean2018}, and the start of our models. \textbf{Complete models.} We draw 200 random starts of the QLSTM and the QRNN and compute the gradient of the training loss on 64 training windows. We fit an exponential law and give the factor per added qubit.
 
-\textbf{Influence of the time steps.} This is a different effect, the \emph{vanishing gradient through time}. We measure the size of $\partial L/\partial x_t$ for each step $t$ on 512 training windows, divided by its value at the last step, and call it the \emph{relative influence} of step $t$.
+\textbf{Influence of the time steps.} This is a different effect, the \emph{vanishing gradient through time}. We measure the size of $\partial L/\partial x_t$ for each step $t$ on 512 training windows, divided by its value at the last step, and call it the \emph{relative influence} of step $t$. We do the same for the classical LSTM and RNN.
 
 \subsection{Simulated noise}\label{sec:noisemethod}
 
-We evaluate all trained models with $T=16$ on the 1,801 validation windows, without training them again and without correction, under three kinds of errors: depolarising noise after each gate, with an average error $r$ per CNOT and $r/10$ per rotation; readout errors, which flip a measured bit with a given probability; and a finite number of measurements (\emph{shots}).
+We evaluate the QLSTMs and QRNNs trained during development with $T=16$ on the 1,801 validation windows, without training them again and without correction, under three kinds of errors: depolarising noise after each gate, with an average error $r$ per CNOT and $r/10$ per rotation; readout errors, which flip a measured bit with a given probability; and a finite number of measurements (\emph{shots}).
 
 \subsection{Execution on a quantum processor}\label{sec:ibmmethod}
 
@@ -437,7 +449,137 @@ The four circuits of a step run side by side on four separate lines of qubits, w
 
 \section{Results}\label{sec:results}
 
-Unless stated otherwise, all results of this section are on the five validation people.
+Section~\ref{sec:final} gives the final test on nine new people, which is our main result. Section~\ref{sec:cv} repeats the comparison at one size over all 30 people. The other results of this section are measured on the five validation people, unless stated otherwise.
+
+\subsection{Final test}\label{sec:final}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Final test: accuracy (\%) on the 9 test people, mean $\pm$ standard deviation over 5 seeds, and macro F1 (\%) and AUC for $T=16$.}
+\label{tab:test}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Model} & $n$ & \textbf{Weights} & $T=16$ & $T=32$ & $T=64$ & \textbf{F1}, $T=16$ & \textbf{AUC}, $T=16$ \\
+\midrule
+QLSTM & 4 & 132 & 80.9 $\pm$ 1.7 & 83.2 $\pm$ 1.8 & 79.8 $\pm$ 2.1 & 80.7 & 0.969 \\
+QLSTM & 6 & 192 & 85.8 $\pm$ 0.9 & 85.6 $\pm$ 1.5 & 85.0 $\pm$ 1.2 & 85.6 & 0.977 \\
+QLSTM & 8 & 252 & 86.8 $\pm$ 1.0 & 87.4 $\pm$ 1.5 & 86.9 $\pm$ 1.5 & 86.6 & 0.981 \\
+\midrule
+LSTM & 4 & 132 & 82.4 $\pm$ 1.9 & 80.5 $\pm$ 2.3 & 78.4 $\pm$ 1.0 & 82.2 & 0.972 \\
+LSTM & 6 & 222 & 88.1 $\pm$ 0.8 & 87.8 $\pm$ 0.8 & 86.8 $\pm$ 1.5 & 88.0 & 0.985 \\
+LSTM & 8 & 254 & 88.2 $\pm$ 0.7 & 88.2 $\pm$ 0.8 & 87.1 $\pm$ 1.3 & 88.1 & 0.983 \\
+\midrule
+QRNN & 4 & 54 & 69.5 $\pm$ 0.6 & 67.5 $\pm$ 1.3 & 65.6 $\pm$ 1.5 & 67.9 & 0.939 \\
+QRNN & 6 & 78 & 72.3 $\pm$ 1.5 & 69.0 $\pm$ 0.4 & 66.2 $\pm$ 0.7 & 71.1 & 0.948 \\
+QRNN & 8 & 102 & 74.9 $\pm$ 2.3 & 71.8 $\pm$ 2.0 & 70.0 $\pm$ 1.1 & 74.0 & 0.951 \\
+\midrule
+Majority class & & & 18.2 & 18.2 & 18.2 & & \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/final_steps}
+\caption{Final test: accuracy on the 9 test people by number of qubits (or features) and time steps, mean and standard deviation over 5 seeds.}
+\label{fig:finalsteps}
+\end{figure}
+
+Table~\ref{tab:test} and Figure~\ref{fig:finalsteps} give the main result. With 16 time steps, the QLSTM reaches 80.9, 85.8 and 86.8\% with 4, 6 and 8 qubits. The accuracy is 4 to 9 points lower than on the validation people, for the three kinds of models alike (Section~\ref{sec:main}). The test people thus seem harder to recognise, and the validation scores were probably somewhat optimistic. All our models are below the published LSTM (90.77\%, \cite{zhao2017}) on the same people. A probable reason, which we did not test, is that our models are very small and receive a strongly compressed input.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Final test: accuracy of the QLSTM minus accuracy of another model with the same features (points). The column \textquotedblleft Difference\textquotedblright{} is computed over all windows, so people with more windows count slightly more, whereas the interval over people gives each person the same weight. The first interval describes the randomness of the training (Welch, 5 seeds), the second one the differences between people (paired, 9 people). Last column: $p$-value over the people after Holm's correction for nine comparisons.}
+\label{tab:testdiff}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Compared with} & $n$ & $T$ & \textbf{Difference} & \textbf{95\%, seeds} & \textbf{95\%, people} & \textbf{QLSTM better for} & $p$ \\
+\midrule
+LSTM & 4 & 16 & $-$1.5 & $-$4.5 to +1.4 & $-$2.8 to $-$0.2 & 2 of 9 & 0.253 \\
+LSTM & 4 & 32 & +2.7 & $-$0.8 to +6.1 & +0.2 to +4.9 & 8 of 9 & 0.253 \\
+LSTM & 4 & 64 & +1.4 & $-$1.5 to +4.3 & $-$1.6 to +4.6 & 7 of 9 & 0.911 \\
+LSTM & 6 & 16 & $-$2.3 & $-$3.7 to $-$0.9 & $-$5.1 to +0.5 & 2 of 9 & 0.430 \\
+LSTM & 6 & 32 & $-$2.2 & $-$4.3 to $-$0.1 & $-$3.1 to $-$1.3 & 0 of 9 & 0.006 \\
+LSTM & 6 & 64 & $-$1.7 & $-$4.0 to +0.5 & $-$3.1 to $-$0.2 & 2 of 9 & 0.253 \\
+LSTM & 8 & 16 & $-$1.4 & $-$2.8 to +0.0 & $-$3.0 to +0.2 & 1 of 9 & 0.430 \\
+LSTM & 8 & 32 & $-$0.8 & $-$2.8 to +1.2 & $-$2.7 to +1.4 & 3 of 9 & 0.969 \\
+LSTM & 8 & 64 & $-$0.2 & $-$2.6 to +2.1 & $-$3.1 to +2.9 & 6 of 9 & 0.969 \\
+\midrule
+QRNN & 4 & 16 & +11.4 & +9.1 to +13.7 & +8.8 to +13.8 & 9 of 9 & $<0.001$ \\
+QRNN & 4 & 32 & +15.7 & +13.1 to +18.2 & +13.3 to +17.8 & 9 of 9 & $<0.001$ \\
+QRNN & 4 & 64 & +14.3 & +11.2 to +17.3 & +11.4 to +17.1 & 9 of 9 & $<0.001$ \\
+QRNN & 6 & 16 & +13.5 & +11.4 to +15.6 & +10.5 to +16.1 & 9 of 9 & $<0.001$ \\
+QRNN & 6 & 32 & +16.6 & +14.6 to +18.7 & +14.0 to +19.0 & 9 of 9 & $<0.001$ \\
+QRNN & 6 & 64 & +18.9 & +17.1 to +20.6 & +17.1 to +20.5 & 9 of 9 & $<0.001$ \\
+QRNN & 8 & 16 & +11.9 & +8.8 to +15.0 & +9.1 to +14.4 & 9 of 9 & $<0.001$ \\
+QRNN & 8 & 32 & +15.6 & +12.7 to +18.6 & +13.5 to +17.6 & 9 of 9 & $<0.001$ \\
+QRNN & 8 & 64 & +16.9 & +14.7 to +19.1 & +13.7 to +19.6 & 9 of 9 & $<0.001$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\textbf{QLSTM and LSTM.} With $T=16$, the QLSTM is on average 1.5, 2.3 and 1.4 points below the LSTM with 4, 6 and 8 features. Taken one by one, these differences are small, and most of the intervals of Table~\ref{tab:testdiff} contain zero. Over the nine sizes, the LSTM has the higher average seven times. After Holm's correction, only the size $n=6$, $T=32$ gives a clear difference between people, in favour of the LSTM. With 4 qubits and 32 or 64 steps, the QLSTM has the higher average, but this does not remain clear after the correction. With 6 features, the LSTM of the final test is larger than the QLSTM (222 against 192 weights).
+
+\emph{Exploratory analysis, added after the final test.} We averaged the difference over the three sizes for each person. With $T=16$, the QLSTM is 1.7 points below the LSTM (95\% interval over the nine people: 0.8 to 2.6), and it is lower for all nine people. At this setting, the QLSTM is thus slightly but consistently below the LSTM. With $T=32$ and $T=64$, the same calculation gives $-0.1$ point in both cases ($-0.9$ to 0.7 and $-1.9$ to 1.7), so we see no average difference there. This analysis was chosen after seeing the results and must be read with care.
+
+\textbf{QLSTM and QRNN.} The QLSTM is 11.4 to 18.9 points above the QRNN. The difference is clear at the nine sizes, and the QLSTM is better for each of the nine people every time.
+
+\textbf{Number of qubits.} From 4 to 6 qubits, the QLSTM gains 4.9 points at $T=16$ (2.6 to 7.2 over the seeds, 2.3 to 7.1 over the people). From 6 to 8 qubits, the gain of 1.0 point is not clear ($-0.5$ to 2.5).
+
+\textbf{Number of time steps.} From $T=16$ to $T=64$, the QRNN loses 3.9, 6.1 and 4.9 points with 4, 6 and 8 qubits, clearly at each size. The QLSTM shows no clear change ($-1.1$, $-0.8$ and $+0.1$). The LSTM loses 4.0 points with 4 features ($-6.7$ to $-1.3$), and shows no clear change with 6 and 8 features. Gates alone therefore do not guarantee that a longer sequence is harmless.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/final_people}
+\caption{Final test: accuracy for each of the 9 test people with $T=16$ (mean over 5 seeds).}
+\label{fig:finalpeople}
+\end{figure}
+
+\textbf{Differences between people.} The accuracy depends much more on the person than on the choice between QLSTM and LSTM (Figure~\ref{fig:finalpeople}). Person 10 is the hardest for the nine models with $T=16$, with 50 to 66\%, and person 24 the easiest, with 82 to 100\%. For the QLSTM with 6 qubits, the two people are 43 points apart.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/confusion_test}
+\caption{Final test: confusion matrices for $n=6$ and $T=16$, in \% of each true activity, summed over 5 seeds (values under 0.5\% are not written).}
+\label{fig:confusiontest}
+\end{figure}
+
+\textbf{Errors.} The most frequent error of the QLSTM and of the LSTM is between sitting and standing (Figure~\ref{fig:confusiontest}): with 6 features, 23 and 24\% of the sitting windows are taken for standing. The QRNN has the same difficulty and also confuses the three walking activities: it recognises 53\% of the upstairs and 50\% of the downstairs windows. Appendix~\ref{sec:f1} gives the values for all sizes.
+
+\subsection{Cross-validation over the 30 people}\label{sec:cv}
+
+This experiment was \textbf{added after the final test} (Section~\ref{sec:protocol}). Nine people are few, so we repeated the comparison for $n=6$ and $T=16$ in such a way that each of the 30 people is tested by models that were not trained on them (Table~\ref{tab:cv}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Cross-validation over the 30 people, $n=6$, $T=16$, 3 seeds, added after the final test. Accuracy: mean over the people (\%). Differences in points, with paired 95\% intervals over the 30 people. The three last columns give the same difference by group of the main study and are only descriptive.}
+\label{tab:cv}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Model} & \textbf{Weights} & \textbf{Accuracy} & \textbf{QLSTM minus model} & \textbf{QLSTM better for} & \textbf{16 training} & \textbf{5 validation} & \textbf{9 test} \\
+\midrule
+QLSTM & 192 & 88.0 & & & & & \\
+LSTM & 222 & 89.0 & $-$1.1 ($-$2.0 to $-$0.1) & 11 of 30 & $-$0.1 & $-$0.7 & $-$3.0 \\
+QLSTM with the fair block & 200 & 88.9 & $-$1.0 ($-$2.1 to +0.1) & 16 of 30 & $-$0.2 & $-$2.6 & $-$1.5 \\
+QRNN & 78 & 75.5 & +12.5 (+11.0 to +14.0) & 30 of 30 & +12.4 & +12.6 & +12.5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The main comparison confirms the final test: the QLSTM is slightly but clearly below the LSTM, by 1.1 points. The LSTM has 222 weights, against 192. The difference comes mostly from the nine test people, and is close to zero for the 16 people with whom the design was developed. The groups are too small to say whether this is chance or an effect of the development.
+
+The QLSTM is not better than the same model with the fair classical block: its average is 1.0 point lower, and the difference is not clear. It is better than the QRNN for each of the 30 people. The accuracy again depends strongly on the person: for the QLSTM, it goes from 56 to 99\%.
+
+These intervals are approximate. The five groups share most of their training people, so the 30 differences are not independent, and the QLSTM was designed with 21 of these people.
 
 \subsection{How the design was reached}\label{sec:design}
 
@@ -463,7 +605,7 @@ Unless stated otherwise, all results of this section are on the five validation 
 
 Table~\ref{tab:path} shows the versions that led to the final QLSTM. Version 1 already had the choices supported by exact arguments: all qubits read, trainable gate range, $R_Z$ before $R_Y$, and $R_X$ for the memory. Taken alone, the arctangent and the second layer each bring about one point. Together they bring 5.4 points. The proposed version is 3.4 points above version 4 with the same seeds (95\% interval 1.3 to 5.4), and better with all 10 seeds.
 
-The final rotation was selected in two stages. We first compared six ideas on people taken from the training group, without the validation people, with a rule fixed in advance: a gain of at least 2 points on both splits with 4 qubits, and of at least 2 points on average with 6 qubits. Only the final rotation passed (Appendix~\ref{sec:ideas}). In the confirmation on the validation people, its gain was smaller, 1.7 points ($-0.3$ to 3.6), and \textbf{missed the 2 points we had required}. We then removed the second encoding, which had shown no benefit, and the combination gave the 3.4 points above. This last choice was thus made on the validation people. The proposed version is also better than version 4 at 8 of the 9 sizes, and equal at the last one (Appendix~\ref{sec:versions}).
+The final rotation was selected in two stages. We first compared six ideas on people taken from the training group, without the validation people, with a rule fixed in advance: a gain of at least 2 points on both splits with 4 qubits, and of at least 2 points on average with 6 qubits. Only the final rotation passed (Appendix~\ref{sec:ideas}). In the confirmation on the validation people, its gain was smaller, 1.7 points ($-0.3$ to 3.6), and \textbf{missed the 2 points we had required}. We then removed the second encoding, which had shown no benefit, and the combination gave the 3.4 points above. This last choice was thus made on the validation people. The proposed version also has a higher average than version 4 at 8 of the 9 sizes, and an equal one at the last size (Appendix~\ref{sec:versions}).
 
 \begin{table}[htbp]
 \centering
@@ -480,9 +622,9 @@ read qubit 0 only & 66.4 $\pm$ 3.3 &  & 18.0 (12.5 to 23.5) \\
 fixed gate range & 76.8 $\pm$ 4.1 &  & 7.6 (0.5 to 14.7) \\
 one layer & 80.1 $\pm$ 1.1 & 79.8 $\pm$ 2.2 & 5.0 (2.6 to 7.5) \\
 no arctan & 80.0 $\pm$ 2.3 & 80.9 $\pm$ 2.6 & 4.0 (1.5 to 6.5) \\
-\(R_Y\) before \(R_Z\) & 81.4 $\pm$ 2.3 & 81.6 & 3.3 (1.4 to 5.2) \\
-\(R_Y\) for the memory & 82.8 $\pm$ 3.7 & 83.8 & 1.0 ($-$1.3 to 3.3) \\
-small start angles & 85.3 $\pm$ 0.3 & 84.8 & 0.1 ($-$2.0 to 2.2) \\
+\(R_Y\) before \(R_Z\) & 81.4 $\pm$ 2.3 & 81.6 $\pm$ 2.4 & 3.3 (1.4 to 5.2) \\
+\(R_Y\) for the memory & 82.8 $\pm$ 3.7 & 83.8 $\pm$ 3.0 & 1.0 ($-$1.3 to 3.3) \\
+small start angles & 85.3 $\pm$ 0.3 & 84.8 $\pm$ 2.0 & 0.1 ($-$2.0 to 2.2) \\
 input encoded once & 85.9 $\pm$ 1.5 & 85.6 $\pm$ 2.8 & $-$0.7 ($-$3.2 to 1.9) \\
 \bottomrule
 \end{tabular}
@@ -498,7 +640,7 @@ input encoded once & 85.9 $\pm$ 1.5 & 85.6 $\pm$ 2.8 & $-$0.7 ($-$3.2 to 1.9) \\
 
 For the ablation (Figure~\ref{fig:ablation} and Table~\ref{tab:ablation}), we changed one choice at a time and trained again. \textbf{This study was made with version 4}, before the final rotation was added and the second encoding removed, and was not repeated for the final version. Reading all qubits has by far the largest effect. The gate range has the second largest average effect, but its interval is wide. The second layer, the arctangent and the order of the rotations have clear effects of 3 to 5 points. The axis of the memory and the size of the starting angles have no clear effect: we keep them for theoretical reasons only. Small starting angles seemed more stable with 5 seeds, and this disappeared with 15, so we interpret results with 5 seeds with care.
 
-\subsection{Main comparison}\label{sec:main}
+\subsection{Comparison on validation people}\label{sec:main}
 
 \begin{figure}[htbp]
 \centering
@@ -536,7 +678,7 @@ Majority class &  & 0 & 18.4 & 18.4 & 18.4 \\
 \end{adjustbox}
 \end{table}
 
-Figure~\ref{fig:steps} and Table~\ref{tab:main} give the main results. The best QLSTM has 6 qubits and $T=16$, with 92.9\%. From 4 to 6 qubits, the accuracy increases by 4.4 points at $T=16$ (2.7 to 6.1). From 6 to 8 qubits, we see no further gain ($-0.6$, $-2.9$ to 1.6). As explained in Section~\ref{sec:data}, a model with more qubits also has more features, more memory slots and more weights.
+Figure~\ref{fig:steps} and Table~\ref{tab:main} give the results of the development phase. The best QLSTM on the validation people has 6 qubits and $T=16$, with 92.9\%. From 4 to 6 qubits, the accuracy increases by 4.4 points at $T=16$ (2.7 to 6.1). From 6 to 8 qubits, we see no further gain ($-0.6$, $-2.9$ to 1.6). As explained in Section~\ref{sec:data}, a model with more qubits also has more features, more memory slots and more weights.
 
 The number of time steps has no clear effect on the QLSTM. From $T=16$ to $T=64$, the difference is $-1.6$ ($-4.6$ to 1.4), $-1.2$ ($-5.0$ to 2.6) and $-1.0$ ($-4.2$ to 2.1) points with 4, 6 and 8 qubits. The finer sampling, which keeps more of the fast movement, thus does not help. Since the cost grows with $T$, $T=16$ is our main setting. The macro F1 and the AUC lead to the same conclusions (Appendix~\ref{sec:f1}).
 
@@ -572,7 +714,7 @@ QRNN, 102 weights & 8 & +10.2 (7.1 to 13.3) & +12.8 (10.8 to 14.9) & +16.9 (13.9
 \end{adjustbox}
 \end{table}
 
-With 4 qubits and the same number of weights (132), the two models cannot be distinguished (Figure~\ref{fig:differences} and Table~\ref{tab:diff}). With 6 qubits, the QLSTM lies between two LSTMs: its average is 1 to 3 points below the LSTM with 222 weights, and it is close to the LSTM with 156 weights. With 8 qubits and almost equal sizes, the LSTM is 2 to 3 points better. After Holm's correction for the nine comparisons with the main LSTMs, only the difference with 6 qubits and $T=32$ remains clear, but the six differences with 6 and 8 qubits all have the same sign.
+With 4 qubits and 132 weights each, we see no clear difference between the two models (Figure~\ref{fig:differences} and Table~\ref{tab:diff}). With 6 qubits, the QLSTM lies between two LSTMs: its average is 1 to 3 points below the LSTM with 222 weights, and it is close to the LSTM with 156 weights. With 8 qubits and almost equal sizes, the average of the LSTM is 2 to 3 points higher. After Holm's correction for the nine comparisons with the main LSTMs, only the difference with 6 qubits and $T=32$ remains clear, but the six differences with 6 and 8 qubits all have the same sign. The interval over the five validation people gives the same picture for $T=16$: $+0.7$ ($-0.4$ to 1.9), $-1.3$ ($-3.5$ to 0.9) and $-2.8$ points ($-4.8$ to $-0.8$) with 4, 6 and 8 qubits.
 
 \begin{figure}[htbp]
 \centering
@@ -581,7 +723,7 @@ With 4 qubits and the same number of weights (132), the two models cannot be dis
 \label{fig:weights}
 \end{figure}
 
-Figure~\ref{fig:weights} places all models on one plot. At $T=16$, the points of the quantum and classical models lie close to the same curve: the accuracy mostly follows the number of weights. \textbf{We therefore find no quantum advantage, neither in accuracy nor in number of weights.} An LSTM with as many memory slots as the QLSTM has more weights and is better in most cases (Appendix~\ref{sec:lstms}).
+Figure~\ref{fig:weights} places all models on one plot. At $T=16$, the points of the quantum and classical models lie close to the same curve: the accuracy mostly follows the number of weights. \textbf{We therefore find no quantum advantage, either in accuracy or in the number of weights.} An LSTM with as many memory slots as the QLSTM has more weights and is better in most cases (Appendix~\ref{sec:lstms}).
 
 \subsection{QLSTM, QRNN and the role of the gates}\label{sec:gates}
 
@@ -607,16 +749,16 @@ LSTM, 4 features & 132 & 87.8 $\pm$ 2.3 & 86.1 $\pm$ 3.6 & 85.3 $\pm$ 2.2 & $-$2
 \end{adjustbox}
 \end{table}
 
-Is this loss caused by the quantum circuit? Table~\ref{tab:rnn} suggests that it is not. The larger classical RNN, which has no gates either, loses as much as the QRNN, while both models with gates keep their accuracy. The small RNN has a low accuracy from the beginning, so it has less to lose. Gates, cell state and number of weights change together in this comparison, so we cannot attribute the effect to one of them.
+Is this loss caused by the quantum circuit? Table~\ref{tab:rnn} suggests that the circuit is not the only cause. The larger classical RNN, which has no gates either, loses as much as the QRNN, while the two models with gates show no clear loss. The small RNN has a low accuracy from the beginning, so it has less to lose. Gates, cell state and number of weights change together in this comparison, so we cannot attribute the effect to one of them. The missing trainable scale of the QRNN is another possible cause. We tested it at $T=16$ only (Section~\ref{sec:time}), so we do not know whether a scale would reduce the loss with longer sequences. It cannot be the only cause for recurrent models without gates in general: the classical RNN has trainable weights on its memory and loses accuracy too.
 
-Compared with an RNN of its own size at $T=16$, the QRNN is better with 4 features ($+8.7$ points, 1.1 to 16.4) but not with 8 ($-4.8$ points, $-9.1$ to $-0.4$). An ablation of the QRNN supports the same circuit choices as for the QLSTM (Appendix~\ref{sec:qrnnablation}).
+Compared with an RNN of its own size at $T=16$, the QRNN is better with 4 features ($+8.7$ points, 1.2 to 16.3), while the difference with 8 features is not clear ($-4.8$ points, $-10.9$ to 1.4). An ablation of the QRNN supports the same circuit choices as for the QLSTM (Appendix~\ref{sec:qrnnablation}).
 
-\subsection{Classical block instead of the circuits}\label{sec:swap}
+\subsection{Classical blocks instead of the circuits}\label{sec:swap}
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{The QLSTM with a classical block instead of each circuit (validation accuracy in \%, 5 seeds unless stated, paired 95\% intervals).}
+\caption{The QLSTM with the first classical block instead of each circuit (validation accuracy in \%, 5 seeds unless stated, paired 95\% intervals). For $n=4$ and $T=16$, the difference uses the 10 seeds that both models share, for which the block reaches 82.4\%.}
 \label{tab:swap}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lccc}
@@ -637,7 +779,29 @@ Compared with an RNN of its own size at $T=16$, the QRNN is better with 4 featur
 \end{adjustbox}
 \end{table}
 
-The QLSTM has the higher average at the nine sizes, clearly at six of them (Table~\ref{tab:swap}). This does not demonstrate a quantum advantage, for three reasons. The QLSTM has about 37\% more weights than the version with blocks. We tried only one kind of block and did not tune it, whereas the circuit was improved step by step. And the LSTM, which is also classical, equals or exceeds the QLSTM. Version 4 of our model has almost the same number of weights as the block version. It was better with 4 qubits at $T=16$ ($+3.1$ points, 0.8 to 5.5, 15 seeds), but had a lower average with 6 and 8 qubits at $T=16$. We conclude that the circuit is a usable gate function for a small recurrent model, not that it does something a classical function cannot do.
+\textbf{First block.} The QLSTM has the higher average at the nine sizes, clearly at six of them (Table~\ref{tab:swap}). But this block is more restricted than the circuit (Section~\ref{sec:classical}), and the QLSTM has about 37\% more weights. Version 4 of our model has almost the same number of weights as this block version. It was better with 4 qubits at $T=16$ ($+3.1$ points, 0.8 to 5.5, 15 seeds), but had a lower average with 6 and 8 qubits at $T=16$.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{The QLSTM with the fair block instead of each circuit, $T=16$, added after the final test (validation accuracy in \%, 5 seeds). Intervals at 95\% over the seeds: Welch for $n=4$, where the two models have different seeds, paired for the others.}
+\label{tab:fair}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{\(n\)} & \textbf{Weights, block / QLSTM} & \textbf{Fair block} & \textbf{Proposed QLSTM} & \textbf{QLSTM minus fair block} \\
+\midrule
+4 & 132 / 132 & 81.4 $\pm$ 3.5 & 88.5 $\pm$ 2.0 & +7.1 (+2.4 to +11.9) \\
+6 & 200 / 192 & 92.5 $\pm$ 1.5 & 92.9 $\pm$ 0.9 & +0.4 ($-$2.9 to +3.6) \\
+8 & 268 / 252 & 91.3 $\pm$ 1.3 & 92.3 $\pm$ 1.6 & +0.9 ($-$2.4 to +4.3) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\textbf{Fair block} (added after the final test). Against a block that sees the same inputs and has a similar number of weights, the QLSTM is clearly better with 4 qubits only (Table~\ref{tab:fair}). With 6 and 8 qubits, the differences are below one point and not clear. The clear advantage over the first block with 6 qubits and $T=16$ ($+2.8$ points) is therefore not found against the fair one. In the cross-validation over 30 people, the fair block with $n=6$ even has the higher average (Section~\ref{sec:cv}). We did not test the fair block with $T=32$ and 64, so the differences of Table~\ref{tab:swap} at these lengths may also come from the restrictions of the first block.
+
+With 4 qubits, the circuit is a better gate function than both blocks. This is not a quantum advantage: we tuned neither block, whereas the circuit was improved step by step, and the LSTM, which is also classical, does about as well as the QLSTM at this size (87.8\%). We conclude that the circuit is a usable gate function for a small recurrent model. With 6 and 8 qubits, we have no evidence that it does better than a simple classical function.
 
 \subsection{Errors by activity and by person}
 
@@ -648,7 +812,7 @@ The QLSTM has the higher average at the nine sizes, clearly at six of them (Tabl
 \label{fig:confusion}
 \end{figure}
 
-The QLSTM and the LSTM make similar errors (Figure~\ref{fig:confusion}): standing taken for sitting, and upstairs taken for walking. The QRNN recognises the static activities almost as well, but mainly confuses the walking activities: with 6 qubits it recognises 48\% of the upstairs windows and 56\% of the downstairs windows. The static activities can probably be recognised from a few steps, since they differ by the orientation of the phone (Figure~\ref{fig:signals}), whereas the walking activities require the movement over time. This is consistent with the short memory of the QRNN measured in Section~\ref{sec:time}. Appendix~\ref{sec:f1} gives the values for all sizes.
+The QLSTM and the LSTM make similar errors (Figure~\ref{fig:confusion}): standing taken for sitting, and upstairs taken for walking. The QRNN recognises the static activities almost as well, but mainly confuses the walking activities: with 6 qubits it recognises 48\% of the upstairs windows and 56\% of the downstairs windows. The static activities can probably be recognised from a few steps, because their signals are almost constant: laying has another orientation of the phone, and the small differences between sitting and standing do not change over time (Figure~\ref{fig:signals}). The walking activities require the movement over time. This is consistent with the short memory of the QRNN measured in Section~\ref{sec:time}. Appendix~\ref{sec:f1} gives the values for all sizes.
 
 \begin{table}[htbp]
 \centering
@@ -677,14 +841,14 @@ The accuracy also depends strongly on the person (Table~\ref{tab:people}). Perso
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.93\textwidth]{figures/barren_plateaus}
-\caption{Variance of the gradient of one circuit against the number of qubits, for the first, middle and last measured qubit (500 random circuits per point). Top: uniform start. Bottom: the start of our models.}
+\caption{Variance of the gradient of one circuit against the number of qubits, for the first, middle and last measured qubit (500 random circuits per point). Top: uniform start. Bottom: the start of our models. With 2 qubits, the middle qubit is the first one.}
 \label{fig:barren}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Variance of the gradient with 2 layers and the start of our models.}
+\caption{Variance of the gradient of one circuit with 2 layers and the start of our models. With 2 qubits, the middle qubit is the first one, so this value is not used for the factor.}
 \label{tab:barren}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lcccccc}
@@ -692,7 +856,7 @@ The accuracy also depends strongly on the person (Table~\ref{tab:people}). Perso
 \textbf{Measured qubit} & \textbf{\(n=2\)} & \textbf{\(n=4\)} & \textbf{\(n=6\)} & \textbf{\(n=8\)} & \textbf{\(n=10\)} & \textbf{Factor per added qubit} \\
 \midrule
 first & 0.173 & 0.151 & 0.152 & 0.149 & 0.168 & 1.00 (0.98 to 1.01) \\
-middle & 0.173 & 0.022 & 0.029 & 0.007 & 0.007 & 0.68 (0.65 to 0.71) \\
+middle & (0.173) & 0.022 & 0.029 & 0.007 & 0.007 & 0.78 (without $n=2$) \\
 last & 0.082 & 0.016 & 0.0039 & 0.0009 & 0.0002 & 0.48 (0.46 to 0.50) \\
 \bottomrule
 \end{tabular}
@@ -727,7 +891,7 @@ QRNN & 33 & 6.1 & 3.0 & 1.8 & 0.62 / 0.61 / 0.61 \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/memory}
-\caption{Left: variance of the gradient of the loss at random starts (average over all circuit angles). Middle and right: relative influence of each time step on the loss for $T=64$, before and after training (medians). Grey line: 0.1.}
+\caption{Left: variance of the gradient of the loss at random starts (average over all circuit angles). Middle and right: relative influence of each time step on the loss for $T=64$, before training for the quantum models and after training for four models with $n=8$ (medians). Grey line: 0.1.}
 \label{fig:memory}
 \end{figure}
 
@@ -743,7 +907,15 @@ QRNN & 33 & 6.1 & 3.0 & 1.8 & 0.62 / 0.61 / 0.61 \\
 \midrule
 QLSTM, 4 qubits & 0.70 & 0.41 & 0.71 & 16 / 32 / 64 (all) \\
 QLSTM, 6 qubits & 0.87 & 0.59 & 0.30 & 16 / 32 / 64 (all) \\
-QLSTM, 8 qubits & 0.76 & 0.40 & \todo{TO FILL} & 16 / 32 / \todo{TO FILL} \\
+QLSTM, 8 qubits & 0.76 & 0.40 & 0.20 & 16 / 32 / 64 (all) \\
+\midrule
+LSTM, 4 features & 0.68 & 0.49 & 0.53 & 16 / 32 / 64 (all) \\
+LSTM, 6 features & 1.4 & 0.66 & 0.23 & 16 / 32 / 64 (all) \\
+LSTM, 8 features & 0.82 & 0.34 & 0.12 & 16 / 32 / 49 \\
+\midrule
+RNN, 4 features & 0.72 & 0.004 & 0.00000003 & 16 / 6 / 9 \\
+RNN, 8 features & 0.27 & 0.006 & 0.000001 & 16 / 10 / 13 \\
+\midrule
 QRNN, 4 qubits & 0.015 & 0.001 & 0.000002 & 5 / 5 / 5 \\
 QRNN, 6 qubits & 0.004 & 0.00005 & 0.000003 & 4 / 4 / 5 \\
 QRNN, 8 qubits & 0.011 & 0.005 & 0.0000002 & 4 / 4 / 3 \\
@@ -752,7 +924,29 @@ QRNN, 8 qubits & 0.011 & 0.005 & 0.0000002 & 4 / 4 / 3 \\
 \end{adjustbox}
 \end{table}
 
-In the trained QRNN, only the last 3 to 5 steps have a relative influence above 0.1, whatever the length of the sequence (Table~\ref{tab:time} and Figure~\ref{fig:memory}, right). For $T=16$ they cover 0.6 to 0.8\,s of the 2.56\,s, and for $T=64$ only 0.1 to 0.2\,s. This is consistent with its loss of accuracy when the sampling becomes finer. In the trained QLSTM, every step stays above 0.1. Before training, the difference already exists (Figure~\ref{fig:memory}, middle). This effect is a vanishing gradient through time, not a barren plateau. It supports the role of the gates and the cell state, but does not separate the two. The gradient is a local measure: it describes small changes of the input.
+In the trained QRNN, only the last 3 to 5 steps have a relative influence above 0.1, whatever the length of the sequence (Table~\ref{tab:time} and Figure~\ref{fig:memory}, right). For $T=16$ they cover 0.6 to 0.8\,s of the 2.56\,s, and for $T=64$ only 0.1 to 0.2\,s. This is consistent with its loss of accuracy when the sampling becomes finer. In the typical trained QLSTM, every step stays above 0.1. One of the five models with 8 qubits and $T=64$ is an exception, with 28 steps out of 64. Before training, the difference already exists (Figure~\ref{fig:memory}, middle). This effect is a vanishing gradient through time, not a barren plateau.
+
+The classical models help to interpret this result. The typical LSTM keeps most or all of its steps above 0.1, like the QLSTM. For the RNN, the result depends on $T$. With $T=32$ and 64, only its last 6 to 13 steps stay above 0.1: both models without gates then have a short memory. With $T=16$, however, the typical RNN keeps all 16 steps, although some of the trained RNNs keep only 6 to 15, whereas the QRNN keeps 4 or 5. The missing gates alone therefore do not explain the short memory of the QRNN. The gradient is a local measure: it describes small changes of the input.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{QRNN without and with a trainable scale (Eq.~\eqref{eq:scale}), $T=16$, added after the final test (validation accuracy in \%, 5 seeds, paired 95\% intervals over the seeds). Last column: number of steps with a relative influence above 0.1 in the typical trained model, without / with the scale.}
+\label{tab:scale}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Qubits} & \textbf{QRNN} & \textbf{QRNN with scale} & \textbf{Difference} & \textbf{Steps above 0.1} \\
+\midrule
+4 & 78.2 $\pm$ 0.7 & 72.5 $\pm$ 5.8 & $-$5.7 ($-$13.7 to +2.2) & 5 / 13 \\
+6 & 78.8 $\pm$ 4.4 & 79.3 $\pm$ 5.1 & +0.5 ($-$7.3 to +8.3) & 4 / 13 \\
+8 & 82.1 $\pm$ 2.1 & 82.6 $\pm$ 2.5 & +0.6 ($-$2.9 to +4.1) & 4 / 16 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\textbf{QRNN with a trainable scale} (added after the final test). The memory of the QRNN is a raw expectation value, without a trainable scale. With the scale of Eq.~\eqref{eq:scale}, the typical QRNN keeps 13 to 16 of its 16 steps above 0.1, instead of 4 or 5 (Table~\ref{tab:scale}). The missing scale is thus one cause of the short memory. The accuracy, however, shows no clear gain at any size. With 4 qubits the average is even 5.7 points lower: this is not clear over the seeds, which vary a lot, but the five validation people all lose accuracy ($-8.3$ to $-3.1$ over the people). The QLSTM stays 16.0, 13.6 and 9.7 points above this version, clearly at the three sizes. At $T=16$, a longer memory in this sense is therefore not enough to close the gap between QRNN and QLSTM.
 
 \subsection{Cost}
 
@@ -805,7 +999,7 @@ In simulation, one epoch of the QLSTM takes about 90 to 770 times longer than on
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean validation accuracy (\%) under simulated noise ($T=16$). The columns give the model and its number of qubits. The gate error is the average error of a CNOT. The mix has a gate error of 0.2\%, a readout error of 0.7\% and 1,024 shots.}
+\caption{Mean validation accuracy (\%) under simulated noise ($T=16$). The columns give the model and its number of qubits. The gate error is the average error of a CNOT. The two mixes have a gate error of 0.2\% or 1\%, a readout error of 0.7\% and 1,024 shots.}
 \label{tab:noise}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lcccccc}
@@ -820,13 +1014,14 @@ gate error 5\% & 81.9 & 83.2 & 79.3 & 43.3 & 37.2 & 39.9 \\
 readout error 5\% & 88.4 & 92.4 & 92.2 & 76.9 & 76.7 & 80.0 \\
 128 shots & 82.7 & 89.6 & 89.1 & 70.7 & 71.1 & 74.1 \\
 1,024 shots & 87.8 & 92.6 & 91.8 & 76.9 & 77.3 & 81.4 \\
-\textbf{mix close to IBM Kingston} & \textbf{87.7} & \textbf{92.1} & \textbf{92.0} & \textbf{76.7} & \textbf{76.9} & \textbf{80.8} \\
+\textbf{mix, calibration level} & \textbf{87.7} & \textbf{92.1} & \textbf{92.0} & \textbf{76.7} & \textbf{76.9} & \textbf{80.8} \\
+\textbf{mix, level fitted on the real run} & \textbf{87.3} & \textbf{92.0} & \textbf{91.4} & \textbf{74.6} & \textbf{75.0} & \textbf{78.9} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table}
 
-At an error level close to that of a current processor (last row of Table~\ref{tab:noise}), every model loses less than 2 points, and the QLSTMs with 6 and 8 qubits stay ahead of the one with 4. With strong gate errors, more qubits suffer more: at 5\%, the QLSTM loses 6.6, 9.7 and 13.0 points with 4, 6 and 8 qubits (Figure~\ref{fig:noise}). The QRNN is more fragile and loses 35 to 42 points at 5\%. We did not test the reason. At realistic settings, the number of shots matters most and readout errors least.
+The last two rows of Table~\ref{tab:noise} are the most realistic ones. At the level given by the calibration of the processor, every model loses less than 2 points. Our real run was noisier than this calibration (Section~\ref{sec:ibm}). At the level fitted on that run, about 1\% per CNOT, the QLSTM loses 0.9 to 1.2 points and the QRNN 3.2 to 3.8. In both cases, the QLSTMs with 6 and 8 qubits stay ahead of the one with 4. With strong gate errors, more qubits suffer more: at 5\%, the QLSTM loses 6.6, 9.7 and 13.0 points with 4, 6 and 8 qubits (Figure~\ref{fig:noise}). The QRNN is more fragile and loses 35 to 42 points at 5\%. We did not test the reason. Among the errors taken one at a time, readout errors have the smallest effect.
 
 \subsection{IBM quantum processor}\label{sec:ibm}
 
@@ -859,43 +1054,38 @@ Mean error of the memory, last 4 steps & 0.076 & 0.060 & 0.055 \\
 \label{fig:ibm}
 \end{figure}
 
-\textbf{57 of the 60 predictions are the same as in the exact simulation} (Table~\ref{tab:ibm}). The mean error of a measured value is 0.031 to 0.035. About two thirds of it, 0.023, is the statistical error of 1,024 shots, which would exist on a perfect processor and does not depend on the size of the circuit. This partly explains why the three sizes look alike. The error of the memory grows during about 8 steps and then remains stable (Figure~\ref{fig:ibm}): the errors do not explode along the sequence.
+\textbf{57 of the 60 predictions are the same as in the exact simulation} (Table~\ref{tab:ibm}). The three sizes use the same 20 windows, so these are not 60 independent cases. The three predictions that changed were correct in the simulation and wrong on the processor. The mean error of a measured value is 0.031 to 0.035. A perfect processor with 1,024 shots would already have a mean error of 0.023. In terms of the squared error, the shots explain about half of the total (42, 56 and 52\% with 4, 6 and 8 qubits). This part does not depend on the size of the circuit. This partly explains why the three sizes look alike. The error of the memory grows during about 8 steps and then remains stable (Figure~\ref{fig:ibm}): the errors do not explode along the sequence.
 
-Two of the three changed predictions were close decisions. Without noise, the margin between the two highest class scores was among the two smallest of the 20 windows (downstairs became upstairs with 6 qubits, upstairs became walking with 8). The third one, laying taken for sitting with 6 qubits, was not close. In 200 simulations with a noise adjusted to the processor, this prediction changed in only 1\% of the cases. The processor therefore makes errors that our simple noise model does not describe.
+Two of the three changed predictions were close decisions. Without noise, the margin between the two highest class scores was among the two smallest of the 20 windows (downstairs became upstairs with 6 qubits, upstairs became walking with 8). The third one, laying taken for sitting with 6 qubits, was not close. In 200 simulations with a noise adjusted to the processor, this prediction changed in only 1 to 2\% of the cases. The processor therefore makes errors that our simple noise model does not describe.
 
 The measured values shrink by about 5 to 6\% towards zero. In our noise model, this corresponds to an error of 0.7 to 1.1\% per CNOT, more than the calibration of the processor suggests (about 0.2\%). Twenty windows are far too few to estimate an accuracy or to rank the three sizes. The result of this experiment is the agreement with the simulation.
-
-\subsection{Final test}\label{sec:final}
-
-\todo{SECTION TO COMPLETE. The final models are being trained. The rules below were fixed before the test people were used. Once done, this becomes the main result of the article.}
-
-The final models are the QLSTM, the QRNN and the LSTM with $n=4,6,8$ and $T=16,32,64$, that is 27 configurations with 5 seeds each. They are trained on the 21 people of the training and validation groups together, and the constants of the processing are computed again on these people. Since no validation group is left to stop the training, the number of epochs is fixed in advance: for each configuration, it is the median of the best epochs observed during development (Appendix~\ref{sec:epochs}). The models are then evaluated once on the 9 official test people. The table with $T=16$ is the main result, the other lengths are secondary.
-
-\todo{TO FILL: main table (accuracy, F1, AUC), confusion matrices, accuracy per person, statistical comparison, agreement with the validation results.}
 
 \section{Discussion}\label{sec:discussion}
 
 \subsection{Answers to the questions}\label{sec:answers}
 
-\textbf{Q1, design.} The largest effect comes from the interface between the circuit and the LSTM, not from the amount of entanglement: each memory slot needs its own measured value, and the gates need to open and close. Both follow from simple exact arguments. A second layer, the arctangent and the order of the rotations also help. Data re-uploading, a ring of CNOTs and small starting angles, which are common suggestions, brought no clear gain here.
+\textbf{Q1, design.} The largest effects come from the interface between the circuit and the LSTM: each memory slot needs its own measured value, and the gates need to open and close. Both follow from simple exact arguments, although the size of the second effect is uncertain. We did not test a circuit without entanglement. A second layer, the arctangent and the order of the rotations also help. Data re-uploading, a ring of CNOTs and small starting angles, which are common suggestions, brought no clear gain here.
 
-\textbf{Q2, comparison.} The QLSTM is comparable to an LSTM of the same size with 4 qubits, and below it with 8. This agrees with the controlled studies of Section~\ref{sec:related} \cite{bowles2024,maheshwari2026,fellner2026}. The QLSTM is far better than the QRNN with the same circuit. Our comparisons suggest that the gates and the cell state contribute more than the quantum circuit, but they do not separate the two.
+\textbf{Q2, comparison.} On the test people, the LSTM has the higher average at seven of the nine sizes, by at most 2.3 points. Most of the single differences are not clear after Holm's correction. Averaged over the three sizes, the QLSTM is slightly but consistently below the LSTM at $T=16$, while the average difference at $T=32$ and 64 is close to zero. The cross-validation over 30 people, added later for one size, gives the same picture: the QLSTM is 1.1 points below the LSTM (0.1 to 2.0). Nothing indicates an advantage of the QLSTM over the LSTM. The circuits are also not better than a classical block that sees the same inputs, except with 4 qubits. This agrees with the controlled studies of Section~\ref{sec:related} \cite{bowles2024,maheshwari2026,fellner2026}. The QLSTM is far better than the QRNN with the same circuit. Our comparisons suggest that the gates and the cell state are important for this gap. They are not the whole explanation: with 16 steps, the typical classical RNN, which has no gates either, still uses all steps, and the QRNN does not. A trainable scale gives the QRNN a longer memory, but no clear gain in accuracy.
 
-\textbf{Q3, size.} Six qubits and 16 steps are the best compromise in our study. More qubits reduce the gradient, which is still sufficient with 8, and increase the cost.
+\textbf{Q3, size.} Going from 4 to 6 qubits clearly helps, but the model then also receives more features. From 6 to 8 qubits the gain is small and not clear, while the cost and the decrease of the gradient continue. More time steps bring no clear gain. Six qubits and 16 steps are thus a reasonable compromise.
 
-\textbf{Q4, noise.} At current error levels, the predictions of this small model survive, in simulation and in 57 of 60 cases on IBM Kingston. Two effects of the gates oppose each other. The sigmoid saturates, which can hide small errors. But a trainable slope also amplifies them: an error $d$ of a measured value changes a gate by up to $k\,d/4$, with $k$ up to 12.9 in our models. Wu and Goan \cite{wu2026qru} removed such a scale on hardware for a related reason. In our experiment the scale was kept, and most predictions did not change.
+\textbf{Q4, noise.} At current error levels, most predictions of this small model survive, in simulation and in 57 of 60 cases on IBM Kingston. Two effects of the gates oppose each other. The sigmoid saturates, which can hide small errors. But a trainable slope also amplifies them: an error $d$ of a measured value changes a gate by up to $k\,d/4$, with $k$ up to 12.9 in our models. Wu and Goan \cite{wu2026qru} removed such a scale on hardware for a related reason. In our experiment the scale was kept, and most predictions did not change.
 
 \subsection{Limitations}
 
 \begin{enumerate}
-\item \textbf{One dataset, few people.} The validation group has five people, and the results differ strongly between them.
-\item \textbf{Optimistic validation scores.} We compared several versions on the same five people. These people also decide when the training stops, for all models. The final test on nine other people is the protection against this.
-\item \textbf{Unequal effort.} The QLSTM was improved step by step, whereas only the size and the learning rate of the LSTM were tuned. This favours the QLSTM, and the LSTM is nevertheless equal or better.
+\item \textbf{One dataset, few people.} The final test has nine people, whose results differ by up to 43 points for one model. The cross-validation covers all 30 people, but for one size only, and its groups share training people. The ablation, the noise study and the experiment on the processor use only the five validation people.
+\item \textbf{Optimistic validation scores.} We compared several versions on the same five people, who also decide when the training stops. The validation scores are therefore probably a little too high. This is why we report a final test on nine other people.
+\item \textbf{Controls missing in the final test.} The two classical blocks, the RNN, the QRNN with a scale and the LSTM with 156 weights were not part of the final test. Only the fair block with $n=6$ was also compared over the 30 people.
+\item \textbf{Experiments added later.} The fair block, the QRNN with a scale and the cross-validation were decided after we had seen the final test. The cross-validation includes 21 people used to develop the QLSTM.
+\item \textbf{Limited classical baselines.} The LSTM was tried with two learning rates, and the classical block with two forms, without tuning. We have no simple model without recurrence other than the majority class.
+\item \textbf{Unequal effort.} The QLSTM was improved step by step, whereas only the size and the learning rate of the LSTM were tuned. This favours the QLSTM, and the LSTM nevertheless has the higher average in most cases.
 \item \textbf{Few seeds.} Five seeds show only large differences, and many of our intervals contain zero.
-\item \textbf{Ablation on an earlier version,} with 4 qubits and $T=16$ only.
-\item \textbf{Different sizes.} The QRNN has fewer weights than the QLSTM, so the comparison does not isolate the gates.
+\item \textbf{Ablation before the last two changes.} The effect of each choice was measured on version 4, with 4 qubits and $T=16$, and not measured again on the final model. The last two changes (final rotation, single encoding) were compared at other sizes too.
+\item \textbf{Different sizes.} The QRNN has fewer weights than the QLSTM, and the version with a trainable scale was tested at $T=16$ only, so the comparison does not isolate the gates.
 \item \textbf{Classical simulation is easy here.} Circuits of 4 to 8 qubits are easily simulated on a laptop. Nothing in this work suggests that a quantum computer is necessary.
-\item \textbf{Simple noise model, short hardware test.} The model contains only depolarising and readout errors, and the processor was tested with 20 windows on one day.
+\item \textbf{Simple noise model, short hardware test.} The model contains only depolarising, readout and shot errors, and the processor was tested with 20 windows on one day.
 \end{enumerate}
 
 \subsection{Scalability on current processors}
@@ -904,24 +1094,20 @@ A window needs $4T$ circuits, and the steps must run one after the other, becaus
 
 \subsection{Ethical aspects}
 
-Movement signals are personal data: they can reveal habits, health problems and sometimes the identity of a person. A real application needs informed consent, and care before sending data to a remote processor. Fairness also matters. The accuracy of the QLSTM with 6 qubits varies from 83 to 99\% between our five validation people, which an average hides. A system for elderly or ill people must be tested with them, since they may move very differently from the volunteers of this dataset. Finally, quantum machine learning attracts strong claims. We therefore report the cases in which the classical model is better, the criterion that one of our ideas missed, and the qubits that we excluded. Training the quantum models also took far more computing time than training the LSTMs, for no gain in accuracy.
+Movement signals are personal data: they can reveal habits, health problems and sometimes the identity of a person. A real application needs informed consent, and care before sending data to a remote processor. Fairness also matters. In the final test, the QLSTM with 6 qubits recognises 98\% of the windows of one person and only 56\% of those of another, which an average hides. A system for elderly or ill people must be tested with them, since they may move very differently from the volunteers of this dataset. Finally, quantum machine learning attracts strong claims. We therefore report the cases in which the classical model is better, the criterion that one of our ideas missed, and the qubits that we excluded. Training the quantum models also took far more computing time than training the LSTMs, for no gain in accuracy.
 
 \section{Conclusion}\label{sec:conclusion}
 
-We proposed an improved QLSTM and studied it with a split by person, several seeds and classical models of similar size. The most important choices concern how the circuit is connected to the LSTM: one measured value per memory slot, and gates with a trainable range. On validation people, the model is comparable to an LSTM of the same size with 4 qubits and slightly below it with 8, so we find no quantum advantage. It is clearly better than a QRNN with the same circuit, which reacts mainly to its last few time steps. The trained model tolerates the noise of a current quantum processor: most predictions on IBM Kingston were identical to the exact simulation.
-
-\todo{TO FILL: one sentence with the final test.}
+We proposed a QLSTM and studied it with a split by person, several seeds and classical models of similar size. The most important choices concern how the circuit is connected to the LSTM: one measured value per memory slot, and gates with a trainable range. On nine test people and with 16 time steps, it reaches up to 86.8\%, against 88.2\% for the best LSTM. With 16 time steps, it is slightly but consistently below LSTMs of similar size; with 32 and 64, the average difference is close to zero. A later cross-validation over 30 people confirms a small deficit of 1.1 points with 6 qubits and 16 steps. With 6 and 8 qubits, a simple classical block that sees the same inputs does about as well as the circuit. We find no quantum advantage. The QLSTM is clearly better than a QRNN with the same circuit, which reacts mainly to its last few time steps. In a small experiment on IBM Kingston, 57 of 60 predictions were identical to the exact simulation.
 
 Three directions seem useful for future work: other datasets with more people; a memory that stays in a quantum register between the steps, compared at equal size; and training with noise, so that the model learns to compensate the errors of the processor.
 
 \section*{Data, code and tools}
 \addcontentsline{toc}{section}{Data, code and tools}
 
-\textbf{Data and code.} The dataset is public \cite{anguita2013}. The code, the configuration, history and weights of every run, and the table of all results are available at \url{https://github.com/1ouey/QLSTM}. An automatic suite of 56 tests checks, among others, our simulators against PennyLane, the gradients against finite differences, and that the final test cannot start before all models are ready.
+\textbf{Data and code.} The dataset is public \cite{anguita2013}. The code, the configuration, history and weights of every run, and the table of all results are available at \url{https://github.com/1ouey/QLSTM}. An automatic suite of 63 tests checks, among others, our simulators against PennyLane, the gradients against finite differences, and that the final test cannot start before all models are ready.
 
 \textbf{Software and computers.} Python 3.14, PyTorch 2.15, PennyLane 0.45, scikit-learn 1.9, and Qiskit 2.6 with the IBM Runtime client. The models were trained without GPU on a laptop, a second computer and a cloud machine. For the development runs of the cloud machine, we recomputed the accuracy from the returned weights and found identical values. All training times come from the laptop.
-
-\textbf{Use of an AI assistant.} We used an AI assistant (Claude, by Anthropic) to write and check code, to run and monitor trainings, to search the literature and to prepare drafts of this report. The decisions, the verification of the results and the final text are the responsibility of the authors. \todo{TO ADAPT BY THE AUTHORS so that it describes exactly what was done.}
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
@@ -1075,7 +1261,7 @@ An earlier QRNN, with the circuit of version 4, reached 70.8 $\pm$ 2.2\% with 4 
 
 An LSTM with as many memory slots as the QLSTM (hidden size $n$) has more weights and reaches 89.9, 95.4 and 95.3\% at $T=16$. With a learning rate of 0.001 and 4 features, an LSTM with 16 slots (1,510 weights) reached 93.7\%.
 
-\section{F1, AUC and accuracy by activity}\label{sec:f1}
+\section{F1, AUC, accuracy by activity and by person}\label{sec:f1}
 
 \begin{table}[htbp]
 \centering
@@ -1125,6 +1311,58 @@ QRNN & 8 & 78 & 62 & 58 & 95 & 94 & 98 \\
 \end{adjustbox}
 \end{table}
 
+\begin{table}[htbp]
+\centering
+\small
+\caption{Final test: share of each activity that is recognised (recall in \%, $T=16$, all seeds).}
+\label{tab:testrecall}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Model} & $n$ & \textbf{Walking} & \textbf{Upstairs} & \textbf{Downstairs} & \textbf{Sitting} & \textbf{Standing} & \textbf{Laying} \\
+\midrule
+QLSTM & 4 & 85 & 72 & 76 & 71 & 87 & 93 \\
+QLSTM & 6 & 89 & 85 & 88 & 73 & 84 & 95 \\
+QLSTM & 8 & 91 & 86 & 83 & 79 & 85 & 95 \\
+\midrule
+LSTM & 4 & 86 & 73 & 83 & 72 & 86 & 94 \\
+LSTM & 6 & 89 & 88 & 93 & 74 & 84 & 100 \\
+LSTM & 8 & 88 & 91 & 91 & 77 & 86 & 96 \\
+\midrule
+QRNN & 4 & 77 & 39 & 49 & 66 & 85 & 93 \\
+QRNN & 6 & 76 & 53 & 50 & 66 & 86 & 95 \\
+QRNN & 8 & 74 & 56 & 59 & 72 & 87 & 95 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Final test: accuracy (\%) for each test person ($T=16$, mean over 5 seeds).}
+\label{tab:testpeople}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccccccccc}
+\toprule
+\textbf{Model} & $n$ & 2 & 4 & 9 & 10 & 12 & 13 & 18 & 20 & 24 \\
+\midrule
+QLSTM & 4 & 83.1 & 85.1 & 71.1 & 54.9 & 80.4 & 86.8 & 84.4 & 81.0 & 95.2 \\
+QLSTM & 6 & 86.8 & 87.0 & 74.2 & 55.5 & 87.0 & 91.7 & 94.0 & 90.2 & 98.2 \\
+QLSTM & 8 & 86.0 & 87.1 & 71.2 & 62.2 & 91.1 & 92.4 & 92.6 & 92.8 & 98.4 \\
+\midrule
+LSTM & 4 & 85.2 & 84.5 & 70.0 & 57.9 & 83.1 & 88.5 & 88.3 & 82.7 & 95.2 \\
+LSTM & 6 & 87.4 & 86.4 & 71.5 & 65.9 & 90.8 & 94.3 & 95.2 & 94.3 & 99.4 \\
+LSTM & 8 & 86.1 & 90.5 & 75.2 & 59.5 & 94.1 & 93.7 & 94.6 & 92.8 & 99.7 \\
+\midrule
+QRNN & 4 & 73.7 & 69.4 & 58.7 & 50.5 & 67.3 & 76.6 & 71.5 & 70.3 & 82.2 \\
+QRNN & 6 & 74.8 & 71.7 & 63.1 & 49.9 & 70.8 & 77.1 & 75.7 & 76.3 & 85.2 \\
+QRNN & 8 & 75.6 & 78.9 & 66.0 & 50.0 & 76.2 & 79.9 & 76.9 & 77.8 & 87.0 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
 \section{Number of epochs of the final models}\label{sec:epochs}
 
 \begin{table}[htbp]
@@ -1162,7 +1400,7 @@ LSTM & 8 & 24 & 27 & 20 \\
 \toprule
 \textbf{Setting} & \textbf{Value} \\
 \midrule
-processor, date & \texttt{ibm\_kingston} (Heron), 28 and 29 December 2026 \\
+processor, date & \texttt{ibm\_kingston} (Heron), 29 December 2026 (local time) \\
 models & trained QLSTM, $T=16$, seeds 103, 7 and 2024 for 4, 6 and 8 qubits \\
 qubits used & 16, 24 and 32: four lines of 4, 6 or 8 neighbouring qubits \\
 shots & 1,024 per circuit \\
@@ -1201,9 +1439,14 @@ Circuit in the style of the original QLSTM & 5 & 75.3\%, not tuned \\
 QRNN, earlier and proposed circuits, all sizes & 65 & loses accuracy with time steps \\
 Ablation of the QRNN & 40 & supports the same circuit \\
 Classical RNN & 30 & also loses accuracy with time steps \\
-Classical block instead of the circuits & 55 & Table~\ref{tab:swap} \\
+First classical block instead of the circuits & 55 & Table~\ref{tab:swap} \\
 \textbf{Development, total} & \textbf{876} &  \\
-Final models & 135 (119 done) & Section~\ref{sec:final} \\
+Final models & 135 & Section~\ref{sec:final} \\
+\emph{Added after the final test:} & & \\
+Fair block instead of the circuits & 15 & Table~\ref{tab:fair} \\
+QRNN with a trainable scale & 15 & Table~\ref{tab:scale} \\
+Cross-validation over 30 people & 60 & Table~\ref{tab:cv} \\
+\textbf{Total} & \textbf{1101} & \\
 \bottomrule
 \end{tabularx}
 \end{table}
