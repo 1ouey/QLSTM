@@ -6,7 +6,7 @@ Handout version (Project 11, listing 5, p. 44): RY(x), RY(h), weights RX then RY
 uniformly in [0, 2 pi]. Our additions there: autograd and a linear head for 6 classes (the listing returns the mean of h).
 Improved version: exactly the circuit of the final QLSTM (2 layers, RZ before RY, RX for h, arctan, re-uploading).
 New version: the circuit of the new QLSTM (improved, data encoded once, final RZ, RY rotation before measuring).
-Option memory_range="learned": h_t = tanh(k <Z> + b), one trainable k and b (start 1 and 0), against h_t = <Z> ("fixed").
+Option memory_range="learned": h_t = tanh(k <Z> + b), one trainable k and b (start memory_scale and 0), against h_t = <Z> ("fixed").
 As in the listing the qubits are measured at every step, so the memory is classical (no quantum state is carried over).
 """
 import math
@@ -23,7 +23,7 @@ class QRNNClassifier(nn.Module):
 
     def __init__(self, input_size=4, hidden_size=4, num_classes=6, n_qubits=4, n_layers=1, readout="all",
                  rot_order="rx_ry", memory_axis="RY", entangler="chain", reupload=False, final_rotation=False, angle_map="none",
-                 init="normal", init_std=1.0, memory_range="fixed", simulator="pennylane", device="default.qubit", diff_method="backprop"):
+                 init="normal", init_std=1.0, memory_range="fixed", memory_scale=1.0, simulator="pennylane", device="default.qubit", diff_method="backprop"):
         super().__init__()
         if not (input_size == hidden_size == n_qubits):
             raise ValueError("the QRNN needs input_size == hidden_size == n_qubits")
@@ -48,7 +48,7 @@ class QRNNClassifier(nn.Module):
         self.head = nn.Linear(hidden_size, num_classes)
         self.memory_range = memory_range
         if memory_range == "learned":                                      # created last: same random start as "fixed"
-            self.scale, self.bias = nn.Parameter(torch.tensor(1.0)), nn.Parameter(torch.tensor(0.0))
+            self.scale, self.bias = nn.Parameter(torch.tensor(float(memory_scale))), nn.Parameter(torch.tensor(0.0))
 
     def step(self, x, h):
         z = torch.cat([x, h], dim=-1)

@@ -34,14 +34,14 @@ Ideas tested on top of the final design (2026-12-26, see IMPROVEMENTS.md):
     final_init   "normal" -> "zero"   : the final rotation starts at angle 0, i.e. as the model without it
 
 simulator="pennylane" (reference), "formula" (exact closed form, 1 layer only, see formula.py) or
-"statevector" (exact, any number of layers, see statevector.py).
+"statevector" (exact, any number of layers, see statevector.py). Controls without a circuit (swap.py): "classical", "classical_fair".
 """
 import torch
 from torch import nn
 
 from .circuits import build_circuit, make_vqc_layer
 from .formula import FormulaVQC
-from .swap import ClassicalBlock
+from .swap import ClassicalBlock, FairBlock
 from .statevector import StatevectorVQC
 
 GATES = ("i", "f", "o", "c")
@@ -117,6 +117,12 @@ class QLSTMCell(nn.Module):
 
             def make():
                 return ClassicalBlock(n_qubits, init_std)
+        elif simulator == "classical_fair":                              # control as wide as the frozen circuit
+            if encoding != "paper" or readout != "all" or extra_angle != "none" or not final_rotation or reupload:
+                raise ValueError("simulator='classical_fair' replaces the frozen circuit only")
+
+            def make():
+                return FairBlock(n_qubits, init_std)
         else:
             raise ValueError(f"unknown simulator {simulator!r}")
         self.vqc = nn.ModuleDict({g: make() for g in GATES})
