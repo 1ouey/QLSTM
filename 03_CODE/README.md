@@ -21,7 +21,7 @@ Outputs go to `results/runs/<experiment>_s<seed>/` (metrics.json, history.csv, c
 Runs use 1 CPU thread and deterministic torch settings (recorded in metrics.json).
 
 ## Run on a second computer
-Same setup (Windows: see `../02_DOCUMENTATION/technical_documentation.pdf`, section 2). Keep every comparison on one computer
+See `../02_DOCUMENTATION/SECOND_PC.md` (setup on Windows, jobs, branch `pc2-results`). Keep every comparison on one computer
 and do not compare training times across computers.
 
 ## GPU (optional, CUDA)
