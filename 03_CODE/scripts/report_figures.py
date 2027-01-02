@@ -377,9 +377,32 @@ def ibm():
     fig.savefig(OUT / "ibm.pdf")
 
 
+def convergence():
+    """Development runs with 6 qubits, 16 steps: one thin line per seed, dot = epoch whose weights are kept."""
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.3), sharey=True)
+    folders = {"QLSTM": ("runs_qlstm_sizes/qlstm_new_random_T16_n6", BLUE), "LSTM": ("runs_lstm_twins/lstm_T16_f6_h4", GREEN), "QRNN": ("runs_qrnn/qrnn_new_T16_n6", ORANGE)}
+    for name, (folder, color) in folders.items():
+        found = sorted(RES.glob(f"{folder}_lr0.01_s*/history.csv"))
+        assert len(found) == 5, name
+        for k, f in enumerate(found):
+            h = np.genfromtxt(f, delimiter=",", names=True)
+            best = h["val_loss"].argmin()
+            for ax, column in zip(axes, ("train_loss", "val_loss")):
+                ax.loglog(h["epoch"], h[column], color=color, lw=1.1, alpha=0.75, label=name if k == 0 else None)
+                ax.plot(h["epoch"][best], h[column][best], "o", color=color, ms=5)
+    for ax, title in zip(axes, ("training loss", "validation loss")):
+        ax.set(xlabel="epoch", title=title, xticks=[1, 3, 10, 30, 100, 300], xticklabels=[1, 3, 10, 30, 100, 300], yticks=[0.1, 0.2, 0.5, 1, 2], yticklabels=[0.1, 0.2, 0.5, 1, 2])
+        ax.minorticks_off()
+        ax.grid(alpha=0.25)
+    axes[0].set_ylabel("cross-entropy")
+    axes[0].legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(OUT / "convergence.pdf")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (signals, data, cell, steps, forest, weights, ablation, confusion, confusion_test, final, barren, memory, noise, ibm):
+    for f in (signals, data, cell, steps, forest, weights, ablation, confusion, confusion_test, final, barren, memory, noise, ibm, convergence):
         if len(sys.argv) == 1 or f.__name__ in sys.argv[1:]:
             f()
 

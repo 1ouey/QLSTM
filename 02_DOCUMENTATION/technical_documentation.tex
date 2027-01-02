@@ -1,0 +1,406 @@
+% Technical documentation of project 16 (Quantum LSTM).  Build, from 02_DOCUMENTATION: tectonic technical_documentation.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.35cm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,caption,xcolor,enumitem,microtype,adjustbox,listings}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{quantikz}
+\usepackage[colorlinks,allcolors=blue!50!black]{hyperref}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\todo}[1]{\textcolor{red!75!black}{\textbf{[#1]}}}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt}
+\setlength{\tabcolsep}{5pt}
+\emergencystretch=3em
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,breaklines=true,frame=single,framerule=0.3pt,rulecolor=\color{black!30},backgroundcolor=\color{black!3},aboveskip=6pt,belowskip=6pt}
+\hypersetup{pdftitle={Quantum LSTM: Technical Documentation}}
+
+\title{\textbf{Quantum LSTM for Human Activity Recognition:\\Technical Documentation}}
+\author{Kerouaz Mohamed Louai\and Mammeri Syphax\and Guermi Mohamed}
+\date{Master 2, Quantum Machine Learning, Project 16}
+
+\begin{document}
+\maketitle
+
+This document explains how the project is built, how to run it, and which technical problems we met. The scientific questions, the statistics and the discussion are in the report (\code{01_REPORT/report.pdf}).
+
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+
+\section{Overview}
+
+The program classifies six human activities from the motion sensors of a smartphone (UCI HAR dataset). It compares three recurrent models: a \textbf{QLSTM}, whose four internal functions are quantum circuits; a \textbf{QRNN}, which uses the same circuit without gates; and a classical \textbf{LSTM} of similar size. The circuits are simulated exactly on a normal processor. The trained QLSTM was also run on an IBM quantum processor.
+
+A window of 128 samples and 9 signals goes through these stages:
+\begin{enumerate}
+\item \textbf{Preprocessing} (\code{src/data/har.py}): standardise each signal, average neighbouring samples to keep $T$ steps, reduce the 9 signals to $n$ features with PCA, standardise again.
+\item \textbf{Recurrent model} (\code{src/quantum}, \code{src/classical}): read the $T$ steps one after the other and update a memory of $n$ numbers.
+\item \textbf{Classifier}: one linear layer turns the last memory into six class scores.
+\end{enumerate}
+
+The number of features, memory slots and qubits is the same, $n=4$, 6 or 8. The number of steps is $T=16$, 32 or 64.
+
+\section{Installation and first run}\label{sec:install}
+
+\begin{enumerate}
+\item Get the code and create an environment. The exact versions are in \code{requirements.txt} (Python 3.14, PyTorch 2.15, PennyLane 0.45).
+\begin{lstlisting}
+git clone https://github.com/1ouey/QLSTM.git
+cd QLSTM/03_CODE
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+\end{lstlisting}
+\item Download the dataset (link in \code{05_DATASETS/dataset_links.md}) and unpack it as \code{UCI HAR Dataset/} in the main folder, next to \code{03_CODE}. It is not in the repository.
+\item Check the installation. Each test file is a normal script and prints \code{ok} for every test.
+\begin{lstlisting}
+python tests/test_basics.py
+python tests/test_qlstm.py
+\end{lstlisting}
+\item Use a trained model. This example trains nothing: it loads a QLSTM with 6 qubits and classifies the validation windows.
+\begin{lstlisting}
+python scripts/example.py
+\end{lstlisting}
+Expected output: \code{accuracy 0.9372570794003331}, then the predicted and the true class of the first window (\code{standing} for both).
+\end{enumerate}
+
+No graphics card is necessary. All commands of this document are started from \code{03_CODE}.
+
+\section{Organisation of the repository}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Main folders and modules.}
+\label{tab:files}
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+\textbf{Path} & \textbf{Content} \\
+\midrule
+\code{01_REPORT/} & report (LaTeX source, figures, PDF) \\
+\code{02_DOCUMENTATION/} & this document; \code{PROJECT_LOG.md}, the complete diary of experiments \\
+\midrule
+\code{03_CODE/src/data/har.py} & reading, split by person, preprocessing \\
+\code{03_CODE/src/quantum/circuits.py} & the circuit in PennyLane (reference version) \\
+\code{03_CODE/src/quantum/statevector.py} & our fast exact simulator of the same circuit \\
+\code{03_CODE/src/quantum/formula.py} & closed formula for circuits with one layer \\
+\code{03_CODE/src/quantum/qlstm_cell.py} & QLSTM cell and classifier \\
+\code{03_CODE/src/quantum/qrnn.py} & QRNN \\
+\code{03_CODE/src/quantum/swap.py} & two classical blocks that can replace the circuits \\
+\code{03_CODE/src/classical/} & LSTM, RNN, majority class \\
+\code{03_CODE/src/models/factory.py} & builds a model from a configuration \\
+\code{03_CODE/src/training/train.py} & training loop, early stopping, scores \\
+\midrule
+\code{03_CODE/configs/} & one YAML file per experiment, one folder per study \\
+\code{03_CODE/scripts/} & starting experiments, analyses, figures \\
+\code{03_CODE/ibm/} & execution on an IBM quantum processor \\
+\code{03_CODE/results/} & result files and weights of every run \\
+\code{03_CODE/tests/} & 63 tests in 9 files \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{One experiment, one file.} A YAML file fully describes an experiment: data, model, training and output folder. The model options are passed to the model by \code{factory.py}, so a new variant usually needs a new file and no new code. The main options of the proposed QLSTM are:
+
+\begin{minipage}{\textwidth}
+\begin{lstlisting}
+model:
+  type: qlstm
+  n_qubits: 6              # = hidden_size = data.n_features
+  n_layers: 2
+  readout: all             # measure every qubit
+  rot_order: rz_ry         # RZ before RY
+  memory_axis: RX          # input on RY, memory on RX
+  angle_map: arctan        # angles stay between -pi/2 and pi/2
+  gate_range: learned      # trainable slope k and bias b of the gates
+  final_rotation: true     # RZ, RY before the measurement
+  simulator: statevector   # or pennylane: same numbers, slower
+\end{lstlisting}
+\end{minipage}
+
+
+\textbf{One run, one folder.} Each run writes four files: \code{config.yaml} (copy of the settings), \code{history.csv} (loss and accuracy per epoch), \code{metrics.json} (scores, number of weights, time, software) and \code{model.pt} (weights). The folder name contains the experiment and the seed. A run that already has its \code{metrics.json} is skipped, so an interrupted series continues with the same command.
+
+\section{Data processing}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{../01_REPORT/figures/data_stages}
+\caption{The processing stages on the training data.}
+\label{fig:stages}
+\end{figure}
+
+\textbf{Split.} The groups are made of people, never of windows: 16 people for training, 5 for validation (1, 3, 15, 25, 27) and the 9 official test people. The code stops with an error if a person is in both the training and the validation group.
+
+\textbf{Order of the operations.} The class \code{HARPreprocessor} computes all its constants with \code{fit} on the training people only, and applies them to the others with \code{transform}. It standardises before averaging, and standardises again after the PCA, because the first components have a much larger variance than the last ones and the circuit expects angles of a similar size.
+
+\textbf{Protection of the test people.} Development scripts never read the test files. The final models save their preprocessing constants (\code{preprocessing.npz}) next to their weights. \code{scripts/final_test.py} refuses to start if one of the 135 models is missing or if its result folder already exists, so the test can only be done once.
+
+\section{The quantum circuit}\label{sec:circuit}
+
+\begin{figure}[H]
+\centering
+\input{../01_REPORT/figures/circuit}
+\caption{The circuit, here with 4 qubits. Blue: input. Orange: memory. Green: trainable rotations. The vertical lines are CNOT gates.}
+\label{fig:circuit}
+\end{figure}
+
+The circuit (Figure~\ref{fig:circuit}) receives $2n$ numbers, the input $x_t$ and the memory $h_{t-1}$, and returns $n$ numbers between $-1$ and $1$:
+\begin{enumerate}
+\item \textbf{Encoding.} Qubit $j$ is turned by $R_Y(\arctan x_j)$, then by $R_X(\arctan h_j)$.
+\item \textbf{Two layers.} Each one applies a trainable $R_Z$ and $R_Y$ to every qubit, then a chain of CNOTs $0\to1\to\dots\to n-1$.
+\item \textbf{Final rotation.} A last trainable $R_Z$ and $R_Y$ on every qubit.
+\item \textbf{Measurement.} The expectation value $\langle Z_j\rangle$ of every qubit.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Size of one circuit (\code{results/analysis/cost.csv}).}
+\label{tab:size}
+\begin{tabular}{lccc}
+\toprule
+ & $n=4$ & $n=6$ & $n=8$ \\
+\midrule
+Trainable angles & 24 & 36 & 48 \\
+Gates, of which CNOTs & 38, 6 & 58, 10 & 78, 14 \\
+Depth & 13 & 15 & 17 \\
+Depth after translation for an IBM Heron processor & 25 & 33 & 41 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The models}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{../01_REPORT/figures/cell}
+\caption{One step of the QLSTM. The four circuits have the same structure and different weights.}
+\label{fig:cell}
+\end{figure}
+
+\textbf{QLSTM} (\code{qlstm_cell.py}, Figure~\ref{fig:cell}). At each step, four circuits read the same input and memory. Their outputs $z^{(f)},z^{(i)},z^{(o)},z^{(g)}$ are used as in an LSTM:
+\begin{align*}
+f_t&=\sigma(k_f z^{(f)}+b_f), & i_t&=\sigma(k_i z^{(i)}+b_i), & o_t&=\sigma(k_o z^{(o)}+b_o),\\
+g_t&=\tanh(z^{(g)}), & c_t&=f_t\odot c_{t-1}+i_t\odot g_t, & h_t&=o_t\odot\tanh(c_t).
+\end{align*}
+Only the circuits are quantum. The memory $h_t$ and the cell state $c_t$ are ordinary vectors, so no quantum state has to survive between two steps. The model has $30n+12$ weights.
+
+\textbf{QRNN} (\code{qrnn.py}). One circuit per step, and its measured values are the new memory: $h_t=z$. It has $12n+6$ weights. The option \code{memory_range: learned} adds a trainable scale, $h_t=\tanh(kz+b)$.
+
+\textbf{Classical models} (\code{src/classical/}). The LSTM and the RNN are the standard PyTorch layers with a linear classifier. The hidden size of the LSTM is chosen to give the number of weights closest to the QLSTM without being smaller.
+
+\textbf{Classical blocks} (\code{swap.py}). To see what the circuits themselves bring, the options \code{simulator: classical} and \code{classical_fair} replace each circuit with a small classical function and leave the rest of the QLSTM unchanged. The second block sees exactly the same inputs as the circuit.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Number of trainable weights.}
+\label{tab:weights}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & $n=4$ & $n=6$ & $n=8$ \\
+\midrule
+QLSTM (of which quantum) & 132 (96) & 192 (144) & 252 (192) \\
+LSTM & 132 & 222 & 254 \\
+QRNN & 54 & 78 & 102 \\
+QLSTM with the first / the fair classical block & 96 / 132 & 140 / 200 & 184 / 268 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Technical choices}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Main technical choices. The effect of each design choice on the accuracy is measured in the report.}
+\label{tab:choices}
+\begin{tabularx}{\textwidth}{lLL}
+\toprule
+\textbf{Choice} & \textbf{Alternative} & \textbf{Reason} \\
+\midrule
+measure every qubit & measure one qubit and copy its value & one value per memory slot; otherwise all slots stay identical \\
+trainable $k$ and $b$ in the gates & $\sigma(z)$ alone & $z$ lies in $[-1,1]$, so $\sigma(z)$ would stay between 0.27 and 0.73 and the memory would fade \\
+$R_Z$ before $R_Y$ & $R_Y$ before $R_Z$ & an $R_Z$ followed only by CNOTs and a $Z$ measurement has no effect: its weight would never learn \\
+input on $R_Y$, memory on $R_X$ & both on $R_Y$ & two rotations on the same axis add up, and the circuit would only see $x+h$ \\
+chain of CNOTs & ring & neighbouring qubits only: no additional gates on the IBM processor \\
+PyTorch and automatic differentiation & parameter-shift rule & all gradients in one backward pass; the shift rule needs many more circuit runs \\
+own simulator & PennyLane only & 8 to 10 times faster (Section~\ref{sec:sim}) \\
+1 thread per run, 4 runs at once & 1 run with 4 threads & the circuits are too small to profit from several threads \\
+processor only & graphics card & launch time dominates for such small circuits \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Training.} All models use Adam with learning rate 0.01, weight decay $10^{-4}$, cross-entropy loss and batches of 64 windows. During development, training stops when the validation loss has not improved for 30 epochs, and the best weights are kept. The final models have no validation group, so their number of epochs is fixed in advance (\code{configs/final/plan.json}).
+
+\textbf{Reproducibility.} The seed fixes the starting weights and the order of the batches. PyTorch runs in deterministic mode with one thread. Every number of the report comes from a saved file, and \code{scripts/all_results.py} collects all development runs in \code{results/ALL_RESULTS.md}.
+
+\section{Difficulties and solutions}
+
+\subsection{Slow simulation}\label{sec:sim}
+
+For one window with $T=16$, the QLSTM evaluates 64 circuits, and one epoch has 5,551 windows. With PennyLane, one training batch with 8 qubits takes 3.7 seconds. We therefore wrote a small exact simulator, \code{statevector.py}, which uses three ideas:
+\begin{itemize}
+\item the four circuits of a cell run together, as one batch;
+\item consecutive rotations of one qubit are merged into a single $2\times2$ matrix;
+\item the chain of CNOTs only changes the order of the amplitudes, so it is one indexing operation.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Seconds per training batch of the QLSTM (64 windows, $T=16$, forward and backward), one thread of an Intel i5-1135G7. Median of 4 (PennyLane) and 8 (ours) batches, \code{scripts/simulator_speed.py}.}
+\label{tab:speed}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Simulator} & $n=4$ & $n=6$ & $n=8$ \\
+\midrule
+PennyLane \code{default.qubit} & 0.93 & 1.64 & 3.73 \\
+Ours, \code{statevector.py} & 0.12 & 0.16 & 0.42 \\
+\textbf{Speed-up} & \textbf{7.9} & \textbf{10.5} & \textbf{8.9} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+PennyLane remains the reference: the tests check that both versions give the same values and the same gradients. Changing \code{simulator} in a configuration switches between them. The compiled PennyLane simulator \code{lightning.qubit} was about 12 times \emph{slower} than \code{default.qubit} in our first trial, because the circuits are too small to repay the cost of each call.
+
+Even so, the QLSTM stays far slower than the LSTM: 7.0, 14.5 and 33.4 seconds per epoch with 4, 6 and 8 qubits at $T=16$, against less than 0.1 second.
+
+\subsection{Weights and gates that silently do nothing}
+
+A quantum model can contain errors that produce no message. In our first circuits, a single measured value was copied to all memory slots, half of the angles of a layer had a gradient of exactly zero, and the gates could neither open nor close. The program ran without an error, but the model was weak. We now test these properties directly: every weight must have a gradient different from zero, every input must influence the output, and the gates must have the wider range given by $k$ and $b$.
+
+\subsection{Barren plateaus}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{../01_REPORT/figures/barren_plateaus}
+\caption{Variance of the gradient of one circuit against the number of qubits (500 random circuits per point). Top: uniform start. Bottom: the start of our models.}
+\label{fig:barren}
+\end{figure}
+
+When the number of qubits grows, the gradient of a circuit can become too small for training. We measured this up to 10 qubits (Figure~\ref{fig:barren}, \code{scripts/barren_plateaus.py}). For the first qubit, the variance of the gradient does not decrease with the start used by our models. For the last qubit, it is divided by about two for each added qubit, because the chain of CNOTs makes this value depend on all qubits.
+
+In the complete models, the variance decreases by about 35 to 40\% per added qubit. This does not prevent training with 4 to 8 qubits, but it would become a problem with many more. Three choices limit the effect: a shallow circuit, measurements on single qubits, and starting angles of moderate size.
+
+\subsection{Noise}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../01_REPORT/figures/noise}
+\caption{Validation accuracy of the trained models under simulated noise, $T=16$.}
+\label{fig:noise}
+\end{figure}
+
+A real processor makes gate errors and readout errors, and estimates each value from a limited number of measurements (\emph{shots}). \code{scripts/noise_study.py} adds these three errors to the trained models (Figure~\ref{fig:noise}). It was checked against the noisy simulator of PennyLane. At the level observed on the IBM processor (error of 1\% per CNOT, 0.7\% for the readout, 1,024 shots), the QLSTM loses 0.9 to 1.2 points of accuracy and the QRNN 3.2 to 3.8 points.
+
+\subsection{Translation for a real processor}
+
+A quantum processor accepts only a few types of gates, and only between connected qubits. The script \code{ibm/run_ibm.py} handles this as follows.
+\begin{itemize}
+\item \textbf{Position.} The four circuits run side by side on four separate lines of $n$ neighbouring qubits. The script reads the calibration of the processor and chooses the lines with the smallest expected error, with no contact between them. The chain of CNOTs fits such a line exactly, and the script checks that the translation has not added any exchange of qubits (SWAP).
+\item \textbf{One translation.} All rotations before the first CNOT, including the input, are merged into one general rotation per qubit, whose angles remain parameters. The circuit is translated only once and then receives the values of each window and step.
+\item \textbf{Readout correction.} Each job also measures the states $|0\dots0\rangle$ and $|1\dots1\rangle$. They give the readout error of each qubit, which is then corrected. Dynamical decoupling protects idle qubits.
+\item \textbf{One job per step.} The memory must be known before the next step, so a window needs 16 jobs one after the other. All 20 windows are sent together at each step. The identifier of each job is saved, so an interrupted run continues without paying twice.
+\item \textbf{Automatic stop.} At the first step, the exact values are known. The run stops if a qubit has a mean error above 0.1 or a readout error above 5\%. This happened once, because of a defective qubit, and saved the time of the 15 remaining jobs.
+\end{itemize}
+
+\section{Tests}
+
+\begin{table}[H]
+\centering
+\small
+\caption{The 63 automatic tests.}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{lcL}
+\toprule
+\textbf{File} & \textbf{Tests} & \textbf{What is checked} \\
+\midrule
+\code{test_basics.py} & 9 & data processing, no person in two groups, scores, early stopping, same result with the same seed \\
+\code{test_qlstm.py} & 17 & circuit, gates, number of weights, our simulators against PennyLane \\
+\code{test_ideas.py} & 9 & the circuit variants, among them the final rotation \\
+\code{test_qrnn.py} & 10 & QRNN, against PennyLane \\
+\code{test_swap.py} & 7 & classical blocks; the fair one sees the same inputs as the circuit \\
+\code{test_barren.py} & 3 & gradients against PennyLane, the parameter-shift rule and finite differences \\
+\code{test_noise.py} & 2 & noisy circuit against PennyLane; without noise, exactly the trained model \\
+\code{test_final.py} & 3 & final plan complete; the test refuses to start if a model is missing \\
+\code{test_night.py} & 3 & QRNN with a scale, groups of the cross-validation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Reproducing the results}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Commands by study. A script \code{make_*.py} writes configurations, and \code{run_grid.py} trains them. Finished runs are skipped, so the training commands do nothing as long as the results are present.}
+\label{tab:commands}
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+\textbf{Study} & \textbf{Command} \\
+\midrule
+one experiment & \code{python scripts/run_experiment.py configs/FOLDER/FILE.yaml --seed 42} \\
+a series (first only list it) & \code{python scripts/run_grid.py --dir qlstm_sizes --dry-run} \\
+table of all development runs & \code{python scripts/all_results.py} \\
+final models & \code{python scripts/final_train.py laptop --dry-run} \\
+statistics of the final test & \code{python scripts/final_stats.py} \\
+cross-validation over 30 people & \code{python scripts/cross_validation.py stats} \\
+barren plateaus & \code{python scripts/barren_plateaus.py}, \code{loss_gradients.py} \\
+simulated noise & \code{python scripts/noise_study.py}, \code{extra_checks.py} \\
+training time and circuit size & \code{python scripts/cost.py} \\
+IBM: exact check, no account needed & \code{python ibm/run_ibm.py check} \\
+IBM: simulated processor & \code{python ibm/run_ibm.py B --backend fake_fez --fast} \\
+figures of the report & \code{python scripts/report_figures.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The scripts of \code{ibm/} need the additional packages of \code{ibm/requirements.txt}. A run on a real processor also needs an IBM account and the option \code{--real}. \code{ibm/save_key.py} asks for the key and stores it in the user folder, outside the repository. The key must never be added to the code.
+
+\section{Main results}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Accuracy (\%) in the final test on 9 new people, mean over 5 seeds, for $T$ = 16 / 32 / 64 (\code{results/final_test/summary.csv}).}
+\label{tab:final}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & $n=4$ & $n=6$ & $n=8$ \\
+\midrule
+QLSTM & 80.9 / 83.2 / 79.8 & 85.8 / 85.6 / 85.0 & 86.8 / 87.4 / 86.9 \\
+LSTM & 82.4 / 80.5 / 78.4 & 88.1 / 87.8 / 86.8 & 88.2 / 88.2 / 87.1 \\
+QRNN & 69.5 / 67.5 / 65.6 & 72.3 / 69.0 / 66.2 & 74.9 / 71.8 / 70.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{LSTM.} At $T=16$, the QLSTM is slightly below the LSTM, by 1.7 points on average over the three sizes. At $T=32$ and 64, the average difference is close to zero.
+\item \textbf{QRNN.} The QLSTM is 11 to 19 points above the QRNN at the nine sizes.
+\item \textbf{Cross-validation over 30 people} (added after the final test, $n=6$, $T=16$). QLSTM 88.0\%, LSTM 89.0\%, QLSTM with the fair classical block 88.9\%, QRNN 75.5\%.
+\item \textbf{IBM Kingston.} 57 of 60 predictions are the same as in the exact simulation (20 windows, three sizes).
+\end{itemize}
+
+We find no quantum advantage.
+
+\section{Known limits}
+
+\begin{itemize}
+\item The simulation time grows quickly with the number of qubits. The program was used with up to 8 qubits for the models and 10 for the gradient study.
+\item \code{statevector.py} supports only our family of circuits. Another circuit must first be written in \code{circuits.py} and run with PennyLane.
+\item The proposed model needs as many features as qubits.
+\item The option for a graphics card exists but was not used for any result of the report.
+\item Training was never done on the quantum processor: only trained models were executed there.
+\item Training times depend on the computer. Those given here come from one laptop.
+\end{itemize}
+
+\end{document}
